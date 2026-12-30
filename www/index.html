@@ -23,7 +23,7 @@
       position: fixed;
     }
 
-    /* Video element hidden OFF-SCREEN so camera hardware keeps running without black play icon */
+    /* Video element kept off-screen so camera hardware runs 60FPS without showing a play button */
     #camera-video {
       position: fixed;
       top: -9999px;
@@ -35,7 +35,6 @@
       z-index: -1;
     }
 
-    /* 3D Game Canvas */
     #game-canvas {
       position: absolute;
       top: 0;
@@ -46,7 +45,7 @@
       background: #110e21;
     }
 
-    /* Screen Base */
+    /* Screen Overlays */
     .screen-overlay {
       position: fixed;
       top: 0;
@@ -62,10 +61,10 @@
       padding: 16px;
     }
 
-    /* Permanent 3D Vector Logo */
+    /* 3D Permanent Vector Logo */
     .logo-badge {
-      width: 100px;
-      height: 100px;
+      width: 95px;
+      height: 95px;
       border-radius: 50%;
       background: radial-gradient(circle, #ff5500, #220000);
       border: 3px solid #ffcc00;
@@ -73,38 +72,38 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .svg-kite-logo {
-      width: 65px;
-      height: 65px;
+      width: 62px;
+      height: 62px;
       filter: drop-shadow(0 0 8px #ffd700);
     }
 
     .game-title {
-      font-size: 34px;
+      font-size: 32px;
       font-weight: 900;
       color: #fff;
       text-shadow: 0 0 20px #ff3300;
       letter-spacing: 2px;
     }
 
-    .game-title span {
-      color: #ffaa00;
-    }
+    .game-title span { color: #ffaa00; }
 
     .menu-btn-group {
       display: flex;
       gap: 12px;
-      margin-top: 15px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
     }
 
     .btn-action {
-      padding: 12px 22px;
+      padding: 12px 20px;
       border-radius: 12px;
       font-weight: 900;
-      font-size: 14px;
+      font-size: 13px;
       cursor: pointer;
       text-transform: uppercase;
       border: 2px solid transparent;
@@ -112,13 +111,61 @@
     }
 
     .btn-battle { background: linear-gradient(135deg, #ff4500, #ff8c00); color: #fff; border-color: #ffcc00; }
+    .btn-friend { background: linear-gradient(135deg, #0072ff, #00c6ff); color: #fff; border-color: #80dfff; }
     .btn-shop { background: linear-gradient(135deg, #8e2de2, #4a00e0); color: #fff; border-color: #d18aff; }
     .btn-back { background: #c62828; color: #fff; border: 1px solid #ff8a80; border-radius: 8px; padding: 8px 16px; font-weight: bold; cursor: pointer; }
 
-    /* Shop Grid Layout */
+    /* Modals */
+    .modal-box {
+      background: #171324;
+      border: 2px solid #ffaa00;
+      border-radius: 18px;
+      padding: 20px;
+      width: 90%;
+      max-width: 500px;
+      text-align: center;
+      box-shadow: 0 0 30px rgba(255, 170, 0, 0.35);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #333;
+      padding-bottom: 10px;
+    }
+
+    .code-display {
+      background: #000;
+      border: 1px dashed #ffcc00;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 24px;
+      font-weight: 900;
+      color: #ffea00;
+      margin: 10px 0;
+      display: inline-block;
+      letter-spacing: 2px;
+    }
+
+    .room-input {
+      width: 80%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 2px solid #ffaa00;
+      background: #000;
+      color: #fff;
+      font-size: 16px;
+      text-align: center;
+      font-weight: bold;
+      margin: 8px 0;
+    }
+
+    /* Shop Container Layout for 100 items */
     .shop-container-box {
       width: 92%;
-      max-width: 800px;
+      max-width: 820px;
       height: 88vh;
       background: #141022;
       border: 2px solid #ffaa00;
@@ -157,8 +204,8 @@
     }
 
     .card-preview {
-      width: 60px;
-      height: 60px;
+      width: 58px;
+      height: 58px;
       border-radius: 8px;
       display: flex;
       align-items: center;
@@ -219,7 +266,7 @@
     .btn-equip { background: #00c6ff; color: #000; }
     .btn-equipped { background: #00e676; color: #000; cursor: default; }
 
-    /* In-Game HUD Controls */
+    /* In-Game HUD */
     #game-hud {
       position: fixed;
       top: 0;
@@ -311,10 +358,7 @@
 </head>
 <body>
 
-  <!-- Live AR Camera Video (Active in memory for Canvas capture) -->
   <video id="camera-video" autoplay playsinline muted></video>
-
-  <!-- 3D Battle Canvas -->
   <canvas id="game-canvas"></canvas>
 
   <!-- ================= 1. START SCREEN ================= -->
@@ -334,11 +378,34 @@
 
     <div class="menu-btn-group">
       <button id="btn-start-singleplayer" class="btn-action btn-battle">⚔️ START BATTLE</button>
+      <button id="btn-open-multiplayer" class="btn-action btn-friend">👥 PLAY WITH FRIEND</button>
       <button id="btn-open-shop" class="btn-action btn-shop">🪁 SHOP (100 KITES & MANJAS)</button>
     </div>
   </div>
 
-  <!-- ================= 2. SHOP (100 KITES & 100 MANJAS) ================= -->
+  <!-- ================= 2. MULTIPLAYER ROOM MODAL ================= -->
+  <div id="multiplayer-modal" class="screen-overlay" style="display: none;">
+    <div class="modal-box">
+      <div class="modal-head">
+        <button id="btn-close-multiplayer" class="btn-back">🔙 BACK</button>
+        <h3>👥 PLAY WITH FRIEND</h3>
+      </div>
+      <div>
+        <p style="font-size: 13px; color: #bbb;">Dost ke sath room code share karein:</p>
+        <div id="generated-room-code" class="code-display">WAR-7892</div>
+        <br />
+        <button id="btn-host-start" class="btn-action btn-battle" style="padding: 8px 16px;">🚀 START HOST BATTLE</button>
+      </div>
+      <hr style="border: 0; height: 1px; background: #333; margin: 15px 0;" />
+      <div>
+        <p style="font-size: 13px; color: #bbb;">Ya dost ka room code daalein:</p>
+        <input type="text" id="input-room-code" class="room-input" placeholder="ENTER ROOM CODE" maxlength="10" /><br />
+        <button id="btn-join-room" class="btn-action btn-friend" style="padding: 8px 16px;">⚔️ JOIN BATTLE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 3. SHOP (100 KITES & 100 MANJAS) ================= -->
   <div id="shop-screen" class="screen-overlay" style="display: none;">
     <div class="shop-container-box">
       <div class="shop-top-bar">
@@ -356,17 +423,16 @@
     </div>
   </div>
 
-  <!-- ================= 3. IN-GAME HUD WITH AR CAMERA TOGGLE ================= -->
+  <!-- ================= 4. IN-GAME HUD ================= -->
   <div id="game-hud" style="display: none;">
     <div class="hud-bar">
       <button id="btn-in-game-back" class="btn-back">🔙 EXIT</button>
       <div>
         <span style="background:#ff6600; padding:4px 8px; border-radius:4px; font-size:12px; font-weight:bold;">🪁 You</span>
-        <span style="background:#d50000; padding:4px 8px; border-radius:4px; font-size:12px; font-weight:bold; margin-left:6px;">⚔️ AI Opponent</span>
+        <span id="enemy-label" style="background:#d50000; padding:4px 8px; border-radius:4px; font-size:12px; font-weight:bold; margin-left:6px;">⚔️ Opponent</span>
       </div>
       <div>
         <span>🪙 <b id="hud-coin-count">2500</b></span>
-        <!-- CAMERA TOGGLE BUTTON -->
         <button id="btn-toggle-sky" class="hud-btn">📸 AR Sky: ON</button>
       </div>
     </div>
@@ -382,10 +448,11 @@
     </div>
   </div>
 
-  <!-- Screen Navigation Controller -->
+  <!-- Screen Switcher Helper -->
   <script>
     function showScreen(id) {
       document.getElementById('start-screen').style.display = 'none';
+      document.getElementById('multiplayer-modal').style.display = 'none';
       document.getElementById('shop-screen').style.display = 'none';
       document.getElementById('game-hud').style.display = 'none';
 
@@ -400,11 +467,33 @@
         if (window.shopManager) window.shopManager.renderItems();
       });
 
-      document.getElementById('btn-close-shop').addEventListener('click', () => {
-        showScreen('start-screen');
+      document.getElementById('btn-close-shop').addEventListener('click', () => showScreen('start-screen'));
+
+      document.getElementById('btn-open-multiplayer').addEventListener('click', () => {
+        const randCode = 'WAR-' + Math.floor(1000 + Math.random() * 9000);
+        document.getElementById('generated-room-code').innerText = randCode;
+        showScreen('multiplayer-modal');
       });
 
+      document.getElementById('btn-close-multiplayer').addEventListener('click', () => showScreen('start-screen'));
+
       document.getElementById('btn-start-singleplayer').addEventListener('click', () => {
+        document.getElementById('enemy-label').innerText = '⚔️ AI Opponent';
+        showScreen('game-hud');
+        if (window.gameEngine) window.gameEngine.startMatch();
+      });
+
+      document.getElementById('btn-host-start').addEventListener('click', () => {
+        const code = document.getElementById('generated-room-code').innerText;
+        document.getElementById('enemy-label').innerText = '👥 Room: ' + code;
+        showScreen('game-hud');
+        if (window.gameEngine) window.gameEngine.startMatch();
+      });
+
+      document.getElementById('btn-join-room').addEventListener('click', () => {
+        const code = document.getElementById('input-room-code').value.trim();
+        if (!code) { alert('Please enter room code!'); return; }
+        document.getElementById('enemy-label').innerText = '👥 Room: ' + code;
         showScreen('game-hud');
         if (window.gameEngine) window.gameEngine.startMatch();
       });
@@ -412,11 +501,12 @@
       document.getElementById('btn-in-game-back').addEventListener('click', () => {
         showScreen('start-screen');
         if (window.gameEngine) window.gameEngine.isGameRunning = false;
+        if (window.soundEngine) window.soundEngine.stopFestivalBGM();
       });
     });
   </script>
 
-  <!-- Core Scripts -->
+  <!-- Core Game Scripts -->
   <script src="js/data.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/controls.js"></script>
