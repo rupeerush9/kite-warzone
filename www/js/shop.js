@@ -1,37 +1,33 @@
-// www/js/shop.js - Dynamic 100 Kites & 100 Manjas UI Renderer
+// www/js/shop.js - 100 Kites & 100 Manjas Dynamic Renderer
 class ShopManager {
   constructor() {
-    this.currentTab = 'kites'; // 'kites' or 'manjas'
+    this.currentTab = 'kites';
     this.init();
   }
 
   init() {
     document.addEventListener('DOMContentLoaded', () => {
-      this.bindEvents();
+      const tabKites = document.getElementById('tab-kites');
+      const tabManjas = document.getElementById('tab-manjas');
+
+      if (tabKites) {
+        tabKites.addEventListener('click', () => {
+          this.currentTab = 'kites';
+          tabKites.style.background = '#ff4500';
+          if (tabManjas) tabManjas.style.background = '#333';
+          this.renderItems();
+        });
+      }
+
+      if (tabManjas) {
+        tabManjas.addEventListener('click', () => {
+          this.currentTab = 'manjas';
+          tabManjas.style.background = '#ff4500';
+          if (tabKites) tabKites.style.background = '#333';
+          this.renderItems();
+        });
+      }
     });
-  }
-
-  bindEvents() {
-    const tabKites = document.getElementById('tab-kites');
-    const tabManjas = document.getElementById('tab-manjas');
-
-    if (tabKites) {
-      tabKites.addEventListener('click', () => {
-        this.currentTab = 'kites';
-        tabKites.style.background = '#ff4500';
-        if (tabManjas) tabManjas.style.background = '#333';
-        this.renderItems();
-      });
-    }
-
-    if (tabManjas) {
-      tabManjas.addEventListener('click', () => {
-        this.currentTab = 'manjas';
-        tabManjas.style.background = '#ff4500';
-        if (tabKites) tabKites.style.background = '#333';
-        this.renderItems();
-      });
-    }
   }
 
   renderItems() {
@@ -61,7 +57,7 @@ class ShopManager {
             <span>⚡ Speed: ${kite.speed}x</span>
             <span>💨 Lift: ${kite.lift}x</span>
           </div>
-          <div class="card-action">
+          <div class="card-action" style="width:100%;">
             ${isEquipped ? `<button class="btn-shop-action btn-equipped" disabled>EQUIPPED</button>` :
               isOwned ? `<button class="btn-shop-action btn-equip" onclick="window.shopManager.equipKite(${kite.id})">EQUIP</button>` :
               `<button class="btn-shop-action btn-buy" onclick="window.shopManager.buyKite(${kite.id}, ${kite.price})">🪙 ${kite.price}</button>`}
@@ -85,7 +81,7 @@ class ShopManager {
             <span>⚔️ Sharp: ${manja.sharpness}x</span>
             <span>🛡️ Shield: ${manja.durability}x</span>
           </div>
-          <div class="card-action">
+          <div class="card-action" style="width:100%;">
             ${isEquipped ? `<button class="btn-shop-action btn-equipped" disabled>EQUIPPED</button>` :
               isOwned ? `<button class="btn-shop-action btn-equip" onclick="window.shopManager.equipManja(${manja.id})">EQUIP</button>` :
               `<button class="btn-shop-action btn-buy" onclick="window.shopManager.buyManja(${manja.id}, ${manja.price})">🪙 ${manja.price}</button>`}
@@ -105,7 +101,7 @@ class ShopManager {
       this.renderItems();
       alert('🎉 Patang Khareed Li & Equip Ho Gayi!');
     } else {
-      alert('❌ Coins kam hain! Patang kaat kar aur coins jeeto.');
+      alert('❌ Coins kam hain! Patang kaat kar coins kamao.');
     }
   }
 
@@ -124,7 +120,7 @@ class ShopManager {
       this.renderItems();
       alert('🎉 Manjha Khareed Liya & Equip Ho Gaya!');
     } else {
-      alert('❌ Coins kam hain! Patang kaat kar aur coins jeeto.');
+      alert('❌ Coins kam hain! Patang kaat kar coins kamao.');
     }
   }
 
