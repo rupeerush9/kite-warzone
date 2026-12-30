@@ -6,13 +6,45 @@
 }
 
 html, body {
-  height: 100%;
   width: 100%;
+  height: 100%;
   overflow: hidden;
   background: #000;
-  font-family: 'Segoe UI', Roboto, Helvetica, sans-serif;
-  touch-action: none;
+  font-family: 'Segoe UI', Roboto, sans-serif;
   user-select: none;
+  touch-action: none;
+}
+
+/* Portrait Warning Screen */
+#portraitWarning {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #0a0f1d;
+  color: #ffd32a;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+}
+
+.rotate-phone-icon {
+  font-size: 60px;
+  animation: rotateAnim 2s infinite ease-in-out;
+  margin-bottom: 20px;
+}
+
+@keyframes rotateAnim {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(90deg); }
+}
+
+@media (orientation: portrait) {
+  #portraitWarning {
+    display: flex !important;
+  }
 }
 
 #cameraFeed {
@@ -35,41 +67,41 @@ html, body {
 /* HUD */
 #hud {
   position: fixed;
-  top: 12px;
-  left: 12px;
-  right: 12px;
-  z-index: 5;
+  top: 10px;
+  left: 15px;
+  right: 15px;
+  z-index: 10;
   display: none;
   justify-content: space-between;
   align-items: center;
+  pointer-events: none;
 }
 
 .hud-box {
-  background: rgba(10, 15, 30, 0.75);
+  background: rgba(12, 18, 35, 0.8);
   backdrop-filter: blur(8px);
   color: #fff;
-  padding: 8px 14px;
-  border-radius: 14px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  font-size: 14px;
   font-weight: 800;
-  font-size: 15px;
   border: 1px solid rgba(255,255,255,0.2);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
 }
 
 #windArrow {
   display: inline-block;
-  transition: transform 0.3s ease;
+  transition: transform 0.2s;
   color: #ffd32a;
 }
 
 #manjaBar {
   position: fixed;
-  top: 60px;
-  left: 12px;
-  right: 12px;
-  height: 12px;
-  background: rgba(0, 0, 0, 0.6);
-  border-radius: 8px;
+  top: 48px;
+  left: 15px;
+  right: 15px;
+  height: 8px;
+  background: rgba(0,0,0,0.6);
+  border-radius: 6px;
   overflow: hidden;
   border: 1px solid rgba(255,255,255,0.2);
 }
@@ -77,74 +109,75 @@ html, body {
 #manjaFill {
   height: 100%;
   width: 100%;
-  background: linear-gradient(90deg, #2ed573, #7bed9f);
-  box-shadow: 0 0 10px #2ed573;
-  transition: width 0.2s ease, background 0.3s;
+  background: #2ed573;
+  transition: width 0.2s;
 }
 
-/* Banner */
-#banner {
+/* Analog Virtual Joystick (Left) */
+#joystickZone {
   position: fixed;
-  top: 30%;
-  left: 0;
-  right: 0;
-  z-index: 10;
-  text-align: center;
-  font-size: 38px;
-  font-weight: 900;
-  color: #fff;
-  text-shadow: 0 4px 20px #000;
-  opacity: 0;
-  transform: scale(0.6);
-  transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  bottom: 20px;
+  left: 25px;
+  width: 140px;
+  height: 140px;
+  z-index: 15;
+  display: none;
+  touch-action: none;
+}
+
+#joystickBase {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle, rgba(255,255,255,0.15), rgba(0,0,0,0.4));
+  border: 3px solid rgba(255,211,42,0.6);
+  border-radius: 50%;
+  box-shadow: 0 0 20px rgba(0,0,0,0.5);
+}
+
+#joystickKnob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 54px;
+  height: 54px;
+  background: radial-gradient(circle, #ffd32a, #f39c12);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.6);
   pointer-events: none;
 }
 
-#banner.show {
-  opacity: 1;
-  transform: scale(1);
-}
-
-/* Controls */
-#controls {
+/* Action Buttons (Right) */
+#actionButtons {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 5;
+  bottom: 20px;
+  right: 25px;
+  z-index: 15;
   display: none;
   flex-direction: column;
-  align-items: center;
-  padding-bottom: 16px;
+  gap: 12px;
 }
 
-.ctrl-hint {
-  color: #fff;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
-  padding: 6px 18px;
-  border-radius: 20px;
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 10px;
-}
-
-.ctrl-btns {
-  display: flex;
-  gap: 20px;
-  margin-bottom: 10px;
-}
-
-.ctrl-btns button {
-  width: 135px;
-  height: 80px;
+.act-btn {
+  width: 150px;
+  height: 60px;
   border: none;
-  border-radius: 22px;
-  font-size: 18px;
+  border-radius: 18px;
+  font-size: 16px;
   font-weight: 900;
   color: #fff;
-  box-shadow: 0 6px 0 rgba(0,0,0,0.5);
-  transition: transform 0.1s;
+  box-shadow: 0 5px 0 rgba(0,0,0,0.5);
+}
+
+.act-btn small {
+  font-size: 10px;
+  opacity: 0.85;
+}
+
+#btnKheencha {
+  background: linear-gradient(135deg, #e74c3c, #ff7675);
+  border: 2px solid #ff7675;
 }
 
 #btnDheel {
@@ -152,46 +185,41 @@ html, body {
   border: 2px solid #74b9ff;
 }
 
-#btnKheencha {
-  background: linear-gradient(135deg, #d63031, #ff7675);
-  border: 2px solid #ff7675;
-}
-
-.ctrl-btns button:active, .ctrl-btns button.active {
+.act-btn:active, .act-btn.active {
   transform: translateY(4px);
-  box-shadow: 0 2px 0 rgba(0,0,0,0.5);
+  box-shadow: 0 1px 0 rgba(0,0,0,0.5);
   filter: brightness(1.2);
 }
 
-.ctrl-row2 {
+.hud-toggles {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
 
-.small-btn {
-  padding: 8px 14px;
+.mini-btn {
+  flex: 1;
+  padding: 6px;
+  font-size: 11px;
+  font-weight: bold;
   border: none;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 700;
-  background: rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  background: rgba(255,255,255,0.2);
   color: #fff;
-  backdrop-filter: blur(4px);
 }
 
 /* Menus */
 .menu {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: 30;
   display: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  background: radial-gradient(circle, rgba(20,25,45,0.94) 0%, rgba(5,8,18,0.98) 100%);
+  gap: 12px;
+  background: radial-gradient(circle, rgba(15,22,40,0.96) 0%, rgba(5,8,18,0.99) 100%);
   color: #fff;
-  padding: 24px;
+  padding: 20px;
   overflow-y: auto;
 }
 
@@ -199,140 +227,190 @@ html, body {
   display: flex;
 }
 
-.logo-container {
+.logo-box {
   text-align: center;
-  margin-bottom: 10px;
 }
 
 .logo-kite {
-  width: 60px;
-  height: 60px;
-  background: linear-gradient(135deg, #ff4757, #ffa502);
+  width: 44px;
+  height: 44px;
+  background: linear-gradient(135deg, #ffd32a, #ff3838);
   transform: rotate(45deg);
-  margin: 0 auto 15px;
-  border-radius: 8px;
-  box-shadow: 0 0 25px rgba(255,71,87,0.6);
+  margin: 0 auto 8px;
+  border-radius: 6px;
+  box-shadow: 0 0 20px rgba(255,211,42,0.5);
 }
 
 .menu h1 {
-  font-size: 40px;
-  letter-spacing: 2px;
+  font-size: 32px;
   color: #ffd32a;
-  text-shadow: 0 4px 0 #d63031, 0 8px 25px rgba(255,211,42,0.4);
+  letter-spacing: 2px;
+  text-shadow: 0 3px 0 #c0392b;
 }
 
 .tagline {
   color: #74b9ff;
-  font-size: 14px;
-  font-weight: bold;
+  font-size: 13px;
 }
 
 #nameInput {
-  padding: 14px 20px;
-  font-size: 18px;
-  border-radius: 14px;
+  padding: 10px 16px;
+  font-size: 16px;
+  border-radius: 12px;
   border: 2px solid #ffd32a;
   background: #1e272e;
   color: #fff;
   text-align: center;
-  width: 260px;
+  width: 240px;
   outline: none;
 }
 
-.stats-preview {
+.menu-btn-row {
   display: flex;
-  gap: 20px;
-  font-size: 16px;
-}
-
-.stats-preview b {
-  color: #ffd32a;
+  gap: 12px;
+  margin-top: 5px;
 }
 
 .big-btn {
-  width: 270px;
-  padding: 16px;
-  font-size: 18px;
+  padding: 14px 22px;
+  font-size: 16px;
   font-weight: 900;
   border: none;
-  border-radius: 18px;
-  background: linear-gradient(135deg, #2ed573, #26af5f);
+  border-radius: 14px;
+  background: #2ed573;
   color: #fff;
-  box-shadow: 0 6px 0 #1e824c, 0 10px 20px rgba(46,213,115,0.4);
-  cursor: pointer;
-  transition: transform 0.1s;
+  box-shadow: 0 4px 0 #1e824c;
 }
 
 .big-btn:active {
-  transform: translateY(4px);
-  box-shadow: 0 2px 0 #1e824c;
+  transform: translateY(3px);
+  box-shadow: none;
 }
 
-.big-btn.pulse-btn {
-  animation: pulse-glow 1.8s infinite;
+.practice-btn { background: #9b59b6; box-shadow: 0 4px 0 #6c3483; }
+.shop-btn { background: #f39c12; box-shadow: 0 4px 0 #b9770e; }
+.close-btn { margin-top: 10px; width: 220px; }
+
+/* 100 Kites Shop Specifics */
+.shop-header {
+  display: flex;
+  justify-content: space-between;
+  width: 90%;
+  max-width: 750px;
+  align-items: center;
 }
 
-@keyframes pulse-glow {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.03); }
+.shop-tabs {
+  display: flex;
+  gap: 12px;
 }
 
-.big-btn.practice-btn {
-  background: linear-gradient(135deg, #9b59b6, #8e44ad);
-  box-shadow: 0 6px 0 #6c3483;
+.tab-btn {
+  padding: 8px 20px;
+  border: 2px solid #ffd32a;
+  background: transparent;
+  color: #ffd32a;
+  border-radius: 10px;
+  font-weight: bold;
+  font-size: 14px;
 }
 
-.big-btn.shop-btn {
-  background: linear-gradient(135deg, #f39c12, #d35400);
-  box-shadow: 0 6px 0 #a04000;
+.tab-btn.active {
+  background: #ffd32a;
+  color: #111;
 }
 
-/* Shop Cards */
+.tier-filters {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  max-width: 90%;
+  padding: 4px;
+}
+
+.tier-btn {
+  padding: 4px 10px;
+  border: 1px solid #74b9ff;
+  background: transparent;
+  color: #74b9ff;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.tier-btn.active {
+  background: #74b9ff;
+  color: #111;
+}
+
 .shop-grid {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
   justify-content: center;
-  max-width: 420px;
+  max-width: 800px;
+  max-height: 48vh;
+  overflow-y: auto;
+  padding: 8px;
 }
 
 .card {
-  width: 125px;
+  width: 135px;
   background: #1e272e;
   border: 2px solid #485460;
-  border-radius: 16px;
-  padding: 12px 8px;
+  border-radius: 14px;
+  padding: 10px 8px;
   text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
 }
 
 .card.equipped {
   border-color: #ffd32a;
-  box-shadow: 0 0 15px rgba(255,211,42,0.4);
+  box-shadow: 0 0 12px rgba(255,211,42,0.4);
 }
 
 .card-kite {
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   transform: rotate(45deg);
-  border-radius: 6px;
-  margin: 6px 0;
+  border-radius: 4px;
+  margin: 4px;
 }
 
 .card small {
-  font-size: 10px;
+  font-size: 9px;
   color: #d2dae2;
 }
 
 .card button {
   width: 100%;
-  padding: 8px;
+  padding: 6px;
   border: none;
-  border-radius: 10px;
+  border-radius: 8px;
   font-weight: 800;
   background: #ffd32a;
-  color: #1e272e;
+  color: #111;
 }
+
+/* Banner */
+#banner {
+  position: fixed;
+  top: 25%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  text-align: center;
+  font-size: 34px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 4px 15px #000;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: all 0.25s;
+  pointer-events: none;
+}
+
+#banner.show { opacity: 1; transform: scale(1); }
