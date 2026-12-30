@@ -5,119 +5,355 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Kite Warzone</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; font-family: sans-serif; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #0d0a14; color: #fff; position: fixed; }
-    #camera-video { display: none !important; position: absolute; width: 1px; height: 1px; opacity: 0; }
-    #game-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; background: #120e24; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
 
-    #portrait-blocker { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #08060e; z-index: 99999; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px; }
-    @media (orientation: portrait) { #portrait-blocker { display: flex !important; } }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #0d0a14;
+      color: #fff;
+      position: fixed;
+    }
 
-    .screen-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: radial-gradient(circle, rgba(28, 18, 48, 0.96), rgba(8, 6, 14, 0.98)); z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
-    .logo-box { text-align: center; margin-bottom: 16px; }
-    .game-logo { width: 100px; height: 100px; border-radius: 50%; border: 3px solid #ffaa00; box-shadow: 0 0 25px rgba(255, 120, 0, 0.8); }
-    .game-title { font-size: 34px; font-weight: 900; letter-spacing: 2px; color: #fff; text-shadow: 0 0 20px #ff4400; margin-top: 8px; }
-    .game-title span { color: #ffaa00; }
-    .tagline { font-size: 13px; color: #aaa; letter-spacing: 1px; }
+    /* Canvas background */
+    #game-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: #110e21;
+    }
 
-    .menu-buttons { display: flex; flex-direction: row; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
-    .btn-main { padding: 12px 22px; border-radius: 12px; font-size: 14px; font-weight: 900; cursor: pointer; border: 2px solid transparent; box-shadow: 0 4px 15px rgba(0,0,0,0.5); text-transform: uppercase; }
+    /* Video element hidden completely */
+    #camera-video {
+      display: none !important;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+
+    /* Screen Base */
+    .screen-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(circle at center, rgba(28, 18, 48, 0.98), rgba(8, 6, 14, 0.99));
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    /* Permanent 3D Vector Logo (Never Fails) */
+    .logo-badge {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ff5500, #220000);
+      border: 3px solid #ffcc00;
+      box-shadow: 0 0 35px rgba(255, 102, 0, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .svg-kite-logo {
+      width: 65px;
+      height: 65px;
+      filter: drop-shadow(0 0 8px #ffd700);
+    }
+
+    .game-title {
+      font-size: 34px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 0 20px #ff3300;
+      letter-spacing: 2px;
+    }
+
+    .game-title span {
+      color: #ffaa00;
+    }
+
+    .menu-btn-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    .btn-action {
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 14px;
+      cursor: pointer;
+      text-transform: uppercase;
+      border: 2px solid transparent;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+    }
+
     .btn-battle { background: linear-gradient(135deg, #ff4500, #ff8c00); color: #fff; border-color: #ffcc00; }
     .btn-friend { background: linear-gradient(135deg, #0072ff, #00c6ff); color: #fff; border-color: #80dfff; }
     .btn-shop { background: linear-gradient(135deg, #8e2de2, #4a00e0); color: #fff; border-color: #d18aff; }
-    .btn-back { background: #c62828; color: #fff; border: 1px solid #ff8a80; border-radius: 8px; padding: 8px 16px; font-weight: bold; cursor: pointer; font-size: 12px; }
+    .btn-back { background: #c62828; color: #fff; border: 1px solid #ff8a80; border-radius: 8px; padding: 8px 16px; font-weight: bold; cursor: pointer; }
 
-    #game-hud { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 50; pointer-events: none; }
-    .hud-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px; background: linear-gradient(180deg, rgba(0,0,0,0.8), transparent); pointer-events: auto; }
-    .hud-badge { background: rgba(255, 102, 0, 0.85); padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: bold; }
-    .controls-bottom { position: absolute; bottom: 12px; left: 0; width: 100%; padding: 0 24px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
-    #joystick-container { pointer-events: auto; width: 110px; height: 110px; background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-    #joystick-thumb { width: 44px; height: 44px; background: #ffaa00; border-radius: 50%; box-shadow: 0 0 15px #ff6600; }
-    .action-group { display: flex; gap: 14px; pointer-events: auto; }
-    .action-round-btn { width: 80px; height: 80px; border-radius: 50%; border: 3px solid #fff; font-weight: 900; font-size: 12px; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(0,0,0,0.6); }
+    /* Shop Grid Layout for 100 items */
+    .shop-container-box {
+      width: 92%;
+      max-width: 800px;
+      height: 88vh;
+      background: #141022;
+      border: 2px solid #ffaa00;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      box-shadow: 0 0 40px rgba(255, 170, 0, 0.4);
+    }
+
+    .shop-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .shop-items-scroll {
+      flex: 1;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 12px;
+      padding-right: 6px;
+    }
+
+    .shop-card {
+      background: #1e1933;
+      border: 1px solid #443b66;
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .card-preview {
+      width: 60px;
+      height: 60px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 6px;
+    }
+
+    .kite-mini-shape {
+      width: 32px;
+      height: 32px;
+      background: #fff;
+      transform: rotate(45deg);
+      box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    }
+
+    .manja-spool {
+      background: #222;
+      border-radius: 50%;
+    }
+
+    .spool-core {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+    }
+
+    .card-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffea00;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+
+    .card-stats {
+      font-size: 9px;
+      color: #aaa;
+      margin-bottom: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .btn-shop-action {
+      width: 100%;
+      padding: 6px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 900;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-buy { background: #ffaa00; color: #000; }
+    .btn-equip { background: #00c6ff; color: #000; }
+    .btn-equipped { background: #00e676; color: #000; cursor: default; }
+
+    /* In-Game HUD Controls */
+    #game-hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 50;
+      pointer-events: none;
+    }
+
+    .hud-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 18px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.8), transparent);
+      pointer-events: auto;
+    }
+
+    .controls-bottom {
+      position: absolute;
+      bottom: 12px;
+      left: 0;
+      width: 100%;
+      padding: 0 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    #joystick-container {
+      pointer-events: auto;
+      width: 110px;
+      height: 110px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #joystick-thumb {
+      width: 44px;
+      height: 44px;
+      background: #ffaa00;
+      border-radius: 50%;
+      box-shadow: 0 0 15px #ff6600;
+    }
+
+    .action-group {
+      display: flex;
+      gap: 14px;
+      pointer-events: auto;
+    }
+
+    .btn-round {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      font-weight: 900;
+      font-size: 12px;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+    }
+
     .btn-dheel { background: radial-gradient(circle, #00c853, #007e33); }
     .btn-kheencha { background: radial-gradient(circle, #ff1744, #b71c1c); }
-
-    .modal-box { background: #171324; border: 2px solid #ffaa00; border-radius: 18px; padding: 20px; width: 90%; max-width: 500px; text-align: center; box-shadow: 0 0 30px rgba(255, 170, 0, 0.35); }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid #333; padding-bottom: 10px; }
-    .code-display { background: #000; border: 1px dashed #ffcc00; padding: 8px 16px; border-radius: 8px; font-size: 24px; font-weight: 900; color: #ffea00; margin: 10px 0; display: inline-block; letter-spacing: 2px; }
-    .room-input { width: 80%; padding: 10px; border-radius: 8px; border: 2px solid #ffaa00; background: #000; color: #fff; font-size: 16px; text-align: center; font-weight: bold; margin: 8px 0; }
   </style>
 </head>
 <body>
 
-  <div id="portrait-blocker">
-    <div style="font-size: 50px; margin-bottom: 12px;">📱 ➔ 🔄</div>
-    <h2>ROTATE PHONE TO LANDSCAPE</h2>
-    <p style="color: #ffaa00; margin-top: 8px;">Kite Warzone horizontal view me hi chalta hai!</p>
-  </div>
-
+  <!-- Hidden camera stream -->
   <video id="camera-video" autoplay playsinline muted></video>
+
+  <!-- 3D Canvas -->
   <canvas id="game-canvas"></canvas>
 
-  <!-- 1. START SCREEN -->
+  <!-- ================= 1. START SCREEN ================= -->
   <div id="start-screen" class="screen-overlay">
-    <div class="logo-box">
-      <img src="assets/logo.png" alt="Logo" class="game-logo" onerror="this.style.display='none'" />
-      <h1 class="game-title">KITE <span>WARZONE</span></h1>
-      <p class="tagline">3D Real-Physics Mobile Kite Fighting</p>
+    <div class="logo-badge">
+      <!-- Embedded 3D Warrior Kite SVG Logo -->
+      <svg class="svg-kite-logo" viewBox="0 0 100 100">
+        <polygon points="50,5 92,48 50,92 8,48" fill="#ff4500" stroke="#ffcc00" stroke-width="4" />
+        <polygon points="50,5 50,92 8,48" fill="#d50000" />
+        <line x1="50" y1="5" x2="50" y2="92" stroke="#fff" stroke-width="3" />
+        <path d="M 8,48 Q 50,22 92,48" stroke="#fff" stroke-width="3" fill="none" />
+        <polygon points="50,85 62,100 38,100" fill="#ffd700" />
+      </svg>
     </div>
 
-    <div class="menu-buttons">
-      <button id="btn-start-singleplayer" class="btn-main btn-battle">⚔️ START BATTLE</button>
-      <button id="btn-open-multiplayer" class="btn-main btn-friend">👥 PLAY WITH FRIEND</button>
-      <button id="btn-open-shop" class="btn-main btn-shop">🪁 SHOP (100 KITES)</button>
-    </div>
-  </div>
+    <h1 class="game-title">KITE <span>WARZONE</span></h1>
+    <p style="color: #bbb; font-size: 13px;">3D Real-Physics Sky Battleground</p>
 
-  <!-- 2. MULTIPLAYER MODAL -->
-  <div id="multiplayer-modal" class="screen-overlay" style="display: none;">
-    <div class="modal-box">
-      <div class="modal-head">
-        <button id="btn-close-multiplayer" class="btn-back">🔙 BACK</button>
-        <h3>👥 PLAY WITH FRIEND</h3>
-      </div>
-      <div>
-        <p style="font-size: 13px; color: #bbb;">Dost ke sath room code share karein:</p>
-        <div id="generated-room-code" class="code-display">WAR-7892</div>
-        <br />
-        <button id="btn-host-start" class="btn-main btn-battle" style="padding: 8px 16px;">🚀 START HOST BATTLE</button>
-      </div>
-      <hr style="border: 0; height: 1px; background: #333; margin: 15px 0;" />
-      <div>
-        <p style="font-size: 13px; color: #bbb;">Ya dost ka room code daalein:</p>
-        <input type="text" id="input-room-code" class="room-input" placeholder="ENTER ROOM CODE" maxlength="10" /><br />
-        <button id="btn-join-room" class="btn-main btn-friend" style="padding: 8px 16px;">⚔️ JOIN BATTLE</button>
-      </div>
+    <div class="menu-btn-group">
+      <button id="btn-start-singleplayer" class="btn-action btn-battle">⚔️ START BATTLE</button>
+      <button id="btn-open-shop" class="btn-action btn-shop">🪁 SHOP (100 KITES & MANJAS)</button>
     </div>
   </div>
 
-  <!-- 3. SHOP SCREEN -->
+  <!-- ================= 2. SHOP (100 KITES & 100 MANJAS) ================= -->
   <div id="shop-screen" class="screen-overlay" style="display: none;">
-    <div class="modal-box" style="max-width: 650px; max-height: 85vh; overflow-y: auto;">
-      <div class="modal-head">
+    <div class="shop-container-box">
+      <div class="shop-top-bar">
         <button id="btn-close-shop" class="btn-back">🔙 BACK TO MENU</button>
-        <h3>🪁 BATTLE SHOP</h3>
-        <span style="color: #ffcc00; font-weight: bold;">🪙 <span id="shop-coins">0</span></span>
+        <h3 style="color: #ffaa00;">🪁 BATTLE SHOP</h3>
+        <span style="font-weight:bold; color:#ffea00; font-size:16px;">🪙 Coins: <span id="shop-coins">2500</span></span>
       </div>
-      <div style="margin-bottom: 12px;">
-        <button id="tab-kites" class="btn-main btn-battle" style="padding: 6px 14px;">100 Kites</button>
-        <button id="tab-manjas" class="btn-main btn-shop" style="padding: 6px 14px;">100 Manjas</button>
+
+      <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+        <button id="tab-kites" class="btn-action" style="background:#ff4500; color:#fff; padding:8px 16px;">100 Kites</button>
+        <button id="tab-manjas" class="btn-action" style="background:#333; color:#fff; padding:8px 16px;">100 Manjas</button>
       </div>
-      <div id="shop-items-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; max-height: 50vh; overflow-y: auto;"></div>
+
+      <!-- Scrollable 100 Items Grid -->
+      <div id="shop-items-container" class="shop-items-scroll"></div>
     </div>
   </div>
 
-  <!-- 4. IN-GAME HUD -->
+  <!-- ================= 3. IN-GAME HUD ================= -->
   <div id="game-hud" style="display: none;">
-    <div class="hud-header">
-      <button id="btn-in-game-back" class="btn-back">🔙 EXIT BATTLE</button>
+    <div class="hud-bar">
+      <button id="btn-in-game-back" class="btn-back">🔙 EXIT</button>
       <div>
-        <span id="player-status-badge" class="hud-badge">🪁 Player</span>
-        <span id="opponent-status-badge" class="hud-badge" style="background:#dc143c;">⚔️ Opponent</span>
+        <span style="background:#ff6600; padding:4px 8px; border-radius:4px; font-size:12px; font-weight:bold;">🪁 You</span>
+        <span style="background:#d50000; padding:4px 8px; border-radius:4px; font-size:12px; font-weight:bold; margin-left:6px;">⚔️ AI Opponent</span>
       </div>
       <div>
-        <span style="font-weight: bold; margin-right: 8px;">🪙 <b id="hud-coin-count">0</b></span>
+        <span>🪙 <b id="hud-coin-count">2500</b></span>
       </div>
     </div>
 
@@ -126,49 +362,40 @@
         <div id="joystick-thumb"></div>
       </div>
       <div class="action-group">
-        <button id="btn-dheel" class="action-round-btn btn-dheel">🧵 DHEEL<br><small>(Release)</small></button>
-        <button id="btn-kheencha" class="action-round-btn btn-kheencha">⚡ KHEENCH<br><small>(Pull Hard)</small></button>
+        <button id="btn-dheel" class="btn-round btn-dheel">🧵 DHEEL<br><small>(Release)</small></button>
+        <button id="btn-kheencha" class="btn-round btn-kheencha">⚡ KHEENCH<br><small>(Pull Hard)</small></button>
       </div>
     </div>
   </div>
 
-  <!-- Safe Screen Switcher -->
+  <!-- Screen Navigation Controller -->
   <script>
-    function showScreen(screenId) {
+    function showScreen(id) {
       document.getElementById('start-screen').style.display = 'none';
-      document.getElementById('multiplayer-modal').style.display = 'none';
       document.getElementById('shop-screen').style.display = 'none';
       document.getElementById('game-hud').style.display = 'none';
 
-      if (screenId) {
-        document.getElementById(screenId).style.display = (screenId === 'game-hud' ? 'block' : 'flex');
+      if (id) {
+        document.getElementById(id).style.display = (id === 'game-hud' ? 'block' : 'flex');
       }
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('btn-open-shop').addEventListener('click', () => showScreen('shop-screen'));
-      document.getElementById('btn-close-shop').addEventListener('click', () => showScreen('start-screen'));
+      // Auto-Lock Landscape via JS if supported
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
 
-      document.getElementById('btn-open-multiplayer').addEventListener('click', () => {
-        const randCode = 'WAR-' + Math.floor(1000 + Math.random() * 9000);
-        document.getElementById('generated-room-code').innerText = randCode;
-        showScreen('multiplayer-modal');
+      document.getElementById('btn-open-shop').addEventListener('click', () => {
+        showScreen('shop-screen');
+        if (window.shopManager) window.shopManager.renderItems();
       });
-      document.getElementById('btn-close-multiplayer').addEventListener('click', () => showScreen('start-screen'));
+
+      document.getElementById('btn-close-shop').addEventListener('click', () => {
+        showScreen('start-screen');
+      });
 
       document.getElementById('btn-start-singleplayer').addEventListener('click', () => {
-        showScreen('game-hud');
-        if (window.gameEngine) window.gameEngine.startMatch();
-      });
-
-      document.getElementById('btn-host-start').addEventListener('click', () => {
-        showScreen('game-hud');
-        if (window.gameEngine) window.gameEngine.startMatch();
-      });
-
-      document.getElementById('btn-join-room').addEventListener('click', () => {
-        const code = document.getElementById('input-room-code').value.trim();
-        if (!code) { alert('Please enter room code!'); return; }
         showScreen('game-hud');
         if (window.gameEngine) window.gameEngine.startMatch();
       });
@@ -180,6 +407,7 @@
     });
   </script>
 
+  <!-- Core Game Scripts -->
   <script src="js/data.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/controls.js"></script>
