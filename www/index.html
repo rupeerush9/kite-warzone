@@ -1,112 +1,123 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, orientation=landscape">
-<title>Kite Warzone</title>
-<link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Kite Warzone</title>
+  <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
 
-<!-- Portrait Blocker (Sirf Landscape me chalega) -->
-<div id="portraitWarning">
-  <div class="rotate-phone-icon">📱 ➔ 📲</div>
-  <h2>PHONE KO AADA KAREIN</h2>
-  <p>Kite Warzone sirf Landscape mode me chalta hai!</p>
-</div>
-
-<!-- AR Camera Stream & Canvas -->
-<video id="cameraFeed" autoplay playsinline muted></video>
-<canvas id="gameCanvas"></canvas>
-
-<!-- HUD -->
-<div id="hud">
-  <div class="hud-box" id="windBox">
-    <span id="windArrow">➤</span>
-    <span id="windSpeed">12 km/h</span>
-  </div>
-  <div class="hud-box">✂️ Cuts: <b id="cutCount">0</b></div>
-  <div class="hud-box">🪙 Coins: <b id="coinCount">300</b></div>
-  <div class="hud-box" id="distBox">📏 Dooriyan: <b id="distCount">40m</b></div>
-  <div id="manjaBar"><div id="manjaFill"></div></div>
-</div>
-
-<div id="banner"></div>
-
-<!-- Touch Joystick (Left Thumb) -->
-<div id="joystickZone">
-  <div id="joystickBase">
-    <div id="joystickKnob"></div>
-  </div>
-</div>
-
-<!-- Dheel / Kheencha Action Buttons (Right Thumb) -->
-<div id="actionButtons">
-  <button id="btnKheencha" class="act-btn">⚡ KHEENCHA<br><small>(Paas Lao / Cut)</small></button>
-  <button id="btnDheel" class="act-btn">🧵 DHEEL<br><small>(Door Bhejo)</small></button>
-  <div class="hud-toggles">
-    <button id="btnToggleCam" class="mini-btn">📷 Camera</button>
-    <button id="btnToggleSound" class="mini-btn">🔊 Sound</button>
-  </div>
-</div>
-
-<!-- Main Menu -->
-<div id="mainMenu" class="menu open">
-  <div class="logo-box">
-    <div class="logo-kite"></div>
-    <h1>KITE WARZONE</h1>
-    <p class="tagline">🔥 Asli Patangbaaz Landscape Simulator 🔥</p>
-  </div>
-  
-  <input id="nameInput" maxlength="12" placeholder="Apna Naam Likho">
-  
-  <div class="menu-coins-info">
-    🪙 Coins: <b id="menuCoins">300</b> | 🏆 Best: <b id="menuBest">0</b>
+  <!-- Landscape Lock Overlay -->
+  <div id="portrait-blocker" class="blocker-screen">
+    <div class="blocker-content">
+      <div class="rotate-icon">📱 ➔ 🔄</div>
+      <h2>ROTATE PHONE TO LANDSCAPE</h2>
+      <p>Kite Warzone is locked to horizontal battle view!</p>
+    </div>
   </div>
 
-  <div class="menu-btn-row">
-    <button id="btnPlay" class="big-btn primary-btn">⚔️ PECHA BATTLE (vs AI)</button>
-    <button id="btnPractice" class="big-btn practice-btn">🎯 FREE FLIGHT (Practice)</button>
-    <button id="btnShop" class="big-btn shop-btn">🛒 100 KITES & MANJA SHOP</button>
+  <!-- Camera Stream for Real Sky AR -->
+  <video id="camera-video" autoplay playsinline muted></video>
+
+  <!-- 3D Game Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- In-Game Battle HUD with BACK BUTTON -->
+  <div id="game-hud" class="hud-layer hidden">
+    <div class="hud-top-bar">
+      <!-- DEDICATED BACK BUTTON IN GAME -->
+      <button id="btn-in-game-back" class="hud-btn btn-back">🔙 EXIT BATTLE</button>
+
+      <div class="hud-status">
+        <span id="player-status-badge" class="badge">🪁 Player Online</span>
+        <span id="opponent-status-badge" class="badge badge-enemy">⚔️ AI Opponent</span>
+      </div>
+
+      <div class="hud-coins">
+        <span>🪙 <b id="hud-coin-count">0</b></span>
+        <button id="btn-toggle-sky" class="hud-btn">⛅ Sky: Virtual</button>
+      </div>
+    </div>
+
+    <!-- Joystick and Action Controls -->
+    <div id="touch-controls" class="controls-layer">
+      <div id="joystick-container">
+        <div id="joystick-base">
+          <div id="joystick-thumb"></div>
+        </div>
+      </div>
+      <div id="action-buttons">
+        <button id="btn-dheel" class="action-btn dheel-btn">🧵 DHEEL<br><small>(Release)</small></button>
+        <button id="btn-kheencha" class="action-btn kheencha-btn">⚡ KHEENCHA<br><small>(Pull Hard)</small></button>
+      </div>
+    </div>
   </div>
-</div>
 
-<!-- 100 Kites & 100 Manja Store -->
-<div id="shopMenu" class="menu">
-  <div class="shop-header">
-    <h2>🛒 100 KITES & 100 MANJA STORE</h2>
-    <div class="shop-coins">🪙 Coins: <b id="shopCoins">300</b></div>
+  <!-- START SCREEN WITH 3D LOGO, BATTLE & MULTIPLAYER -->
+  <div id="start-screen" class="screen-overlay">
+    <div class="logo-container">
+      <img src="assets/logo.png" alt="Kite Warzone Logo" class="game-warzone-logo" />
+      <h1 class="game-title">KITE <span class="highlight">WARZONE</span></h1>
+      <p class="tagline">3D Real-Physics Mobile Kite Fighting</p>
+    </div>
+
+    <div class="start-actions">
+      <button id="btn-start-singleplayer" class="btn btn-battle">⚔️ SINGLE BATTLE (OFFLINE)</button>
+      <button id="btn-open-multiplayer" class="btn btn-multiplayer">👥 PLAY WITH FRIEND (ROOM CODE)</button>
+      <button id="btn-open-shop" class="btn btn-shop">🪁 SHOP (100 KITES & MANJAS)</button>
+    </div>
   </div>
 
-  <!-- Tabs: Kites vs Manja -->
-  <div class="shop-tabs">
-    <button id="tabKites" class="tab-btn active">🪁 KITES (100)</button>
-    <button id="tabManjas" class="tab-btn">🧵 MANJA (100)</button>
+  <!-- MULTIPLAYER ROOM CODE MODAL WITH BACK BUTTON -->
+  <div id="multiplayer-modal" class="screen-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <button id="btn-close-multiplayer" class="btn-back-modal">🔙 BACK TO MENU</button>
+        <h2>👥 PLAY WITH FRIEND</h2>
+      </div>
+
+      <div class="mp-section">
+        <h3>Create Battle Room:</h3>
+        <p>Apne dost ke sath room code share karein:</p>
+        <div class="code-box">
+          <span id="generated-room-code">WAR-7892</span>
+          <button id="btn-copy-code" class="btn-action-small">📋 Copy</button>
+        </div>
+        <button id="btn-host-start" class="btn btn-battle">🚀 START HOST BATTLE</button>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="mp-section">
+        <h3>Join Friend's Room:</h3>
+        <p>Dost ka 4-digit room code daalein:</p>
+        <input type="text" id="input-room-code" placeholder="ENTER CODE (e.g. WAR-7892)" maxlength="10" />
+        <button id="btn-join-room" class="btn btn-multiplayer">⚔️ JOIN & FIGHT</button>
+      </div>
+    </div>
   </div>
 
-  <!-- Tier Filter -->
-  <div class="tier-filters" id="tierFilters"></div>
-
-  <!-- Items Grid -->
-  <div id="shopGrid" class="shop-grid"></div>
-
-  <button id="btnCloseShop" class="big-btn close-btn">✔ WAPAS CHALO</button>
-</div>
-
-<!-- Game Over -->
-<div id="gameOverScreen" class="menu">
-  <h1 id="goTitle">💔 PATANG KAT GAYI!</h1>
-  <p id="goStats"></p>
-  <div class="menu-btn-row">
-    <button id="btnRestart" class="big-btn primary-btn">🔄 PHIR SE LADO</button>
-    <button id="btnMenu" class="big-btn">🏠 MAIN MENU</button>
+  <!-- SHOP SCREEN WITH BACK BUTTON -->
+  <div id="shop-screen" class="screen-overlay hidden">
+    <div class="shop-header">
+      <button id="btn-close-shop" class="btn-back-modal">🔙 BACK TO MENU</button>
+      <h2>🪁 BATTLE SHOP (COINS ONLY)</h2>
+      <div class="shop-coin-badge">🪙 Coins: <b id="shop-coins">0</b></div>
+    </div>
+    <div class="shop-tabs">
+      <button id="tab-kites" class="tab-btn active">100 Kites</button>
+      <button id="tab-manjas" class="tab-btn">100 Manjas</button>
+    </div>
+    <div id="shop-items-container" class="items-grid"></div>
   </div>
-</div>
 
-<script src="js/data.js"></script>
-<script src="js/sound.js"></script>
-<script src="js/controls.js"></script>
-<script src="js/shop.js"></script>
-<script src="js/game.js"></script>
+  <!-- Audio & Game Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/controls.js"></script>
+  <script src="js/multiplayer.js"></script>
+  <script src="js/shop.js"></script>
+  <script src="js/game.js"></script>
 </body>
 </html>
