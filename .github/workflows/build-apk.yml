@@ -8,39 +8,42 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout code
+      - name: Code checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Java setup
         uses: actions/setup-java@v4
         with:
           distribution: zulu
           java-version: 17
+          cache: gradle
 
-      - name: Setup Node
+      - name: Node setup
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK Licenses
+        run: |
+          yes | sdkmanager --licenses || true
 
-      - name: Install dependencies
+      - name: Dependencies install
         run: npm install
 
-      - name: Add Android platform
+      - name: Android platform add
         run: npx cap add android
 
       - name: Capacitor sync
-        run: npx cap sync android
+        run: npx cap sync
 
-      - name: Configure camera permission
+      - name: Camera permission inject
         run: |
           sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA" />\n    <application|' android/app/src/main/AndroidManifest.xml
           mkdir -p android/app/src/main/java/com/kitewarzone/game
-          cp android-patches/MainActivity.java android/app/src/main/java/com/kitewarzone/game/MainActivity.java
+          if [ -f "android-patches/MainActivity.java" ]; then
+            cp android-patches/MainActivity.java android/app/src/main/java/com/kitewarzone/game/MainActivity.java
+          fi
 
       - name: Build APK
         run: |
