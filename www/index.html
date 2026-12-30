@@ -23,7 +23,19 @@
       position: fixed;
     }
 
-    /* Canvas background */
+    /* Video element hidden OFF-SCREEN so camera hardware keeps running without black play icon */
+    #camera-video {
+      position: fixed;
+      top: -9999px;
+      left: -9999px;
+      width: 640px;
+      height: 480px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    /* 3D Game Canvas */
     #game-canvas {
       position: absolute;
       top: 0;
@@ -32,15 +44,6 @@
       height: 100%;
       z-index: 1;
       background: #110e21;
-    }
-
-    /* Video element hidden completely */
-    #camera-video {
-      display: none !important;
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      opacity: 0;
     }
 
     /* Screen Base */
@@ -59,7 +62,7 @@
       padding: 16px;
     }
 
-    /* Permanent 3D Vector Logo (Never Fails) */
+    /* Permanent 3D Vector Logo */
     .logo-badge {
       width: 100px;
       height: 100px;
@@ -109,11 +112,10 @@
     }
 
     .btn-battle { background: linear-gradient(135deg, #ff4500, #ff8c00); color: #fff; border-color: #ffcc00; }
-    .btn-friend { background: linear-gradient(135deg, #0072ff, #00c6ff); color: #fff; border-color: #80dfff; }
     .btn-shop { background: linear-gradient(135deg, #8e2de2, #4a00e0); color: #fff; border-color: #d18aff; }
     .btn-back { background: #c62828; color: #fff; border: 1px solid #ff8a80; border-radius: 8px; padding: 8px 16px; font-weight: bold; cursor: pointer; }
 
-    /* Shop Grid Layout for 100 items */
+    /* Shop Grid Layout */
     .shop-container-box {
       width: 92%;
       max-width: 800px;
@@ -233,8 +235,20 @@
       justify-content: space-between;
       align-items: center;
       padding: 10px 18px;
-      background: linear-gradient(180deg, rgba(0,0,0,0.8), transparent);
+      background: linear-gradient(180deg, rgba(0,0,0,0.85), transparent);
       pointer-events: auto;
+    }
+
+    .hud-btn {
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      border: 1px solid #ffaa00;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-weight: bold;
+      font-size: 12px;
+      cursor: pointer;
+      margin-left: 8px;
     }
 
     .controls-bottom {
@@ -297,16 +311,15 @@
 </head>
 <body>
 
-  <!-- Hidden camera stream -->
+  <!-- Live AR Camera Video (Active in memory for Canvas capture) -->
   <video id="camera-video" autoplay playsinline muted></video>
 
-  <!-- 3D Canvas -->
+  <!-- 3D Battle Canvas -->
   <canvas id="game-canvas"></canvas>
 
   <!-- ================= 1. START SCREEN ================= -->
   <div id="start-screen" class="screen-overlay">
     <div class="logo-badge">
-      <!-- Embedded 3D Warrior Kite SVG Logo -->
       <svg class="svg-kite-logo" viewBox="0 0 100 100">
         <polygon points="50,5 92,48 50,92 8,48" fill="#ff4500" stroke="#ffcc00" stroke-width="4" />
         <polygon points="50,5 50,92 8,48" fill="#d50000" />
@@ -339,12 +352,11 @@
         <button id="tab-manjas" class="btn-action" style="background:#333; color:#fff; padding:8px 16px;">100 Manjas</button>
       </div>
 
-      <!-- Scrollable 100 Items Grid -->
       <div id="shop-items-container" class="shop-items-scroll"></div>
     </div>
   </div>
 
-  <!-- ================= 3. IN-GAME HUD ================= -->
+  <!-- ================= 3. IN-GAME HUD WITH AR CAMERA TOGGLE ================= -->
   <div id="game-hud" style="display: none;">
     <div class="hud-bar">
       <button id="btn-in-game-back" class="btn-back">🔙 EXIT</button>
@@ -354,6 +366,8 @@
       </div>
       <div>
         <span>🪙 <b id="hud-coin-count">2500</b></span>
+        <!-- CAMERA TOGGLE BUTTON -->
+        <button id="btn-toggle-sky" class="hud-btn">📸 AR Sky: ON</button>
       </div>
     </div>
 
@@ -381,11 +395,6 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      // Auto-Lock Landscape via JS if supported
-      if (screen.orientation && screen.orientation.lock) {
-        screen.orientation.lock('landscape').catch(() => {});
-      }
-
       document.getElementById('btn-open-shop').addEventListener('click', () => {
         showScreen('shop-screen');
         if (window.shopManager) window.shopManager.renderItems();
@@ -407,7 +416,7 @@
     });
   </script>
 
-  <!-- Core Game Scripts -->
+  <!-- Core Scripts -->
   <script src="js/data.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/controls.js"></script>
