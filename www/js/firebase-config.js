@@ -1,31 +1,35 @@
-// ============ KITE WARZONE — FIREBASE CONFIG ============
-// ⚠️⚠️ YAHAN APNA CONFIG PASTE KARO (Firebase console se — steps chat me) ⚠️⚠️
-const firebaseConfig = {
-  apiKey: "PASTE_YOUR_API_KEY",
-  authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
-  databaseURL: "https://PASTE_YOUR_PROJECT-default-rtdb.firebaseio.com",
-  projectId: "PASTE_YOUR_PROJECT",
-  storageBucket: "PASTE_YOUR_PROJECT.appspot.com",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
-};
-
+// ============ KITE WARZONE — CRASH-PROOF FIREBASE ============
 let fbReady = false;
-const firebaseConfigured = Object.values(firebaseConfig).every(
-  value => typeof value === 'string' &&
-    value.length > 0 &&
-    !value.startsWith('PASTE_') &&
-    !value.includes('PASTE_YOUR_PROJECT')
-);
-try {
-  if (!firebaseConfigured) {
-    console.warn('Firebase config abhi set nahi hai. Multiplayer disabled rahega.');
-  } else {
-    firebase.initializeApp(firebaseConfig);
-    fbReady = true;
-    console.log('Firebase app initialized.');
+
+// 1. Check karo ki Firebase library internet se load hui ya nahi
+if (typeof firebase !== 'undefined') {
+  try {
+    // Yahan agar aapke paas Firebase Console ki details hain toh daal sakte ho
+    const firebaseConfig = {
+      apiKey: "PASTE_YOUR_API_KEY",
+      authDomain: "kite-warzone.firebaseapp.com",
+      databaseURL: "https://kite-warzone-default-rtdb.firebaseio.com",
+      projectId: "kite-warzone",
+      storageBucket: "kite-warzone.appspot.com",
+      messagingSenderId: "123456789",
+      appId: "1:123456789:web:abcdef"
+    };
+
+    // Sirf tabhi initialize karo jab asli API key dali ho
+    if (firebaseConfig.apiKey && firebaseConfig.apiKey !== "PASTE_YOUR_API_KEY") {
+      firebase.initializeApp(firebaseConfig);
+      fbReady = true;
+      console.log("✅ Firebase Multiplayer Ready!");
+    } else {
+      console.log("ℹ️ Firebase key abhi set nahi hai. Single player & Battle chalenge.");
+      fbReady = false;
+    }
+  } catch (err) {
+    // Agar koi error aaye toh chup-chap pakad lo, game ko freeze mat hone do
+    console.warn("⚠️ Firebase Error (Game crash hone se bacha liya):", err);
+    fbReady = false;
   }
-} catch (e) {
+} else {
+  console.log("ℹ️ Offline mode: Firebase library skip ho gayi.");
   fbReady = false;
-  console.error('Firebase initialization failed:', e);
 }
