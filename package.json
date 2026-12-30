@@ -1,15 +1,12 @@
 {
   "name": "kite-warzone",
   "version": "1.0.0",
-  "description": "Kite Warzone - AR Multiplayer Kite Fighting Game",
+  "description": "Kite Warzone - 3D AR Mobile Kite Fighting Game",
   "dependencies": {
     "@capacitor/core": "^6.1.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.1.2",
-    "@capacitor/android": "^6.1.2"
-  },
-  "scripts": {
-    "build:android": "npx cap sync android"
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2"
   }
 }
