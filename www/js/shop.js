@@ -1,7 +1,4 @@
-— Phase 2
-JavaScript
-
-// ============ SHOP & MENUS (Phase 2) ============
+// ============ SHOP & MENUS (Phase 3) ============
 const $ = id => document.getElementById(id);
 const showMenu = el => el.classList.add('open');
 const hideMenu = el => el.classList.remove('open');
@@ -31,9 +28,7 @@ function renderShop() {
           if (store.coins < k.price) return alert('Coins kam hain! Battle jeeto 💰');
           store.coins -= k.price; store.ownedKites.push(k.id);
           playSFX('cheer');
-        } else {
-          playSFX('click');
-        }
+        } else playSFX('click');
         store.equipKite = k.id; saveStore(); renderShop();
       }
     }));
@@ -50,9 +45,7 @@ function renderShop() {
           if (store.coins < m.price) return alert('Coins kam hain! 💰');
           store.coins -= m.price; store.ownedManjas.push(m.id);
           playSFX('cheer');
-        } else {
-          playSFX('click');
-        }
+        } else playSFX('click');
         store.equipManja = m.id; saveStore(); renderShop();
       }
     }));
@@ -71,7 +64,20 @@ window.addEventListener('load', () => {
   };
   $('btnShop').onclick = () => { renderShop(); showMenu($('shopMenu')); playSFX('click'); };
   $('btnCloseShop').onclick = () => { hideMenu($('shopMenu')); $('menuCoins').textContent = store.coins; playSFX('click'); };
-  $('btnMultiplayer').onclick = () => alert('🔒 MULTIPLAYER — Phase 3 me aayega!\n10 friends, room code joining — sab aayega.\nAbhi AI se practice karo 💪');
+
+  // 🌐 Multiplayer — ab UNLOCKED!
+  $('btnMultiplayer').onclick = () => {
+    store.name = $('nameInput').value.trim() || 'Player';
+    saveStore();
+    if (!fbReady) {
+      alert('❌ Firebase setup nahi hua!\n\n1. console.firebase.google.com pe project banao\n2. Realtime Database on karo\n3. Config ko www/js/firebase-config.js me paste karo');
+      return;
+    }
+    hideMenu($('mainMenu'));
+    showMenu($('mpMenu'));
+    playSFX('click');
+  };
+
   $('btnRestart').onclick = () => { hideMenu($('gameOverScreen')); startGame(state.practice); playSFX('click'); };
   $('btnMenu').onclick = () => {
     hideMenu($('gameOverScreen'));

@@ -1,7 +1,4 @@
-— Phase 2 Full Version
-JavaScript
-
-// ============ KITE WARZONE — ENGINE (Phase 2) ============
+// ============ KITE WARZONE — ENGINE (Phase 3: Multiplayer) ============
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 let W, H;
@@ -12,6 +9,7 @@ function resize() {
   canvas.width = W * d; canvas.height = H * d;
   canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
   ctx.setTransform(d, 0, 0, d, 0, 0);
+  for (const id in remoteKites) remoteKites[id].anchorY = H - 110;
 }
 window.addEventListener('resize', resize);
 resize();
@@ -26,7 +24,6 @@ let cameraOn = false;
   } catch(e) { cameraOn = false; video.style.display = 'none'; }
 })();
 
-// Camera na mile to animated sky
 const clouds = Array.from({length:6}, () => ({ x:Math.random()*2000, y:Math.random()*.5, s:40+Math.random()*60, v:5+Math.random()*12 }));
 function drawSky(dt) {
   const g = ctx.createLinearGradient(0,0,0,H);
@@ -43,8 +40,9 @@ function drawSky(dt) {
 }
 
 // ---------- State ----------
-window.state = { mode:'menu', cuts:0, practice:false };
+window.state = { mode:'menu', cuts:0, practice:false, multiplayer:false };
 let player = null, enemies = [], spawnTimer = 2, slowMo = 0, sparks = [];
+const remoteKites = {};
 
 // ---------- Wind ----------
 const wind = { angle:0, speed:.55, target:.55, t:0, gust:0 };
@@ -148,6 +146,84 @@ class Kite {
   }
 }
 
+// ---------- Remote Kite (dusre players — network se) ----------
+class RemoteKite {
+  constructor(id, d) {
+    this.id = id;
+    this.isPlayer = false;
+    this.name = d.name || '???';
+    this.def = getKite(d.kite) || KITES[0];
+    this.manja = getManja(d.manja) || MANJAS[0];
+    this.size = 26 + this.def.lift * 6;
+    this.x = (d.x ?? .5) * W; this.y = (d.y ?? .35) * H;
+    this.tx = this.x; this.ty = this.y;
+    this.anchorX = (d.ax ?? .5) * W; this.tax = this.anchorX;
+    this.anchorY = H - 110;
+    this.angle = 0; this.tAngle = 0;
+    this.tension = d.tension || 0;
+    this.kheenching = !!d.kheench;
+    this.alive = d.alive !== false;
+    this.flutter = Math.random() * 10;
+    this.vx = 0; this.vy = 0;
+  }
+  netUpdate(d) {
+    this.tx = (d.x ?? .5) * W; this.ty = (d.y ?? .35) * H;
+    this.tax = (d.ax ?? .5) * W;
+    this.tAngle = d.angle || 0;
+    this.tension = d.tension || 0;
+    this.kheenching = !!d.kheench;
+    this.name = d.name || this.name;
+    const wasAlive = this.alive;
+    this.alive = d.alive !== false;
+    if (wasAlive && !this.alive) this.onDeath(d);
+  }
+  onDeath(d) {
+    this.vy = -60; this.vx = (Math.random()-.5)*140;
+    spawnConfetti(this.x, this.y);
+    playSFX('cut');
+    addShake(5);
+    if (d.cutBy === MP.playerId) {
+      // Maine kaati! 🔥
+      state.cuts++;
+      addStatCut();
+      const bonus = registerCut();
+      store.coins += 50; saveStore();
+      playSFX('cheer');
+      vibrate([80,30,120]);
+      showBanner('🔥 KAI PO CHE! ' + this.name + ' ki kati!', '#2ed573');
+    } else {
+      showBanner('✂️ ' + this.name + ' ki patang kat gayi!', '#ffa502');
+    }
+  }
+  update(dt) {
+    this.flutter += dt * 6;
+    if (!this.alive) {
+      this.vy += 500*dt;
+      this.x += this.vx*dt + Math.sin(this.flutter*2)*40*dt;
+      this.y += this.vy*dt; this.angle += 4*dt;
+      return;
+    }
+    const k = Math.min(1, dt * 8);
+    this.x += (this.tx - this.x) * k;
+    this.y += (this.ty - this.y) * k;
+    this.anchorX += (this.tax - this.anchorX) * k;
+    this.angle += (this.tAngle - this.angle) * k;
+  }
+}
+
+function syncRemoteKites(dt) {
+  const ps = MP.players;
+  for (const id in ps) {
+    if (id === MP.playerId) continue;
+    if (!remoteKites[id]) remoteKites[id] = new RemoteKite(id, ps[id]);
+    else remoteKites[id].netUpdate(ps[id]);
+  }
+  for (const id in remoteKites) {
+    if (!ps[id]) delete remoteKites[id];
+    else remoteKites[id].update(dt);
+  }
+}
+
 // ---------- Fight (Pecha) ----------
 function segInt(p1,p2,p3,p4) {
   const d1x=p2.x-p1.x, d1y=p2.y-p1.y, d2x=p4.x-p3.x, d2y=p4.y-p3.y;
@@ -158,26 +234,52 @@ function segInt(p1,p2,p3,p4) {
   return (t>=0 && t<=1 && u>=0 && u<=1) ? { x:p1.x+t*d1x, y:p1.y+t*d1y } : null;
 }
 
-function checkFight(a, b, dt) {
+function spawnHitSparks(hit) {
+  if (Math.random() < .4) {
+    sparks.push({ x:hit.x, y:hit.y, vx:(Math.random()-.5)*160, vy:(Math.random()-.5)*160, life:.35 });
+    if (Math.random() < .15) playSFX('grind');
+  }
+}
+
+function checkFight(a, b, dt) { // vs AI
   if (!a.alive || !b.alive || a.tension < .2 || b.tension < .2) return;
   const hit = segInt({x:a.anchorX,y:a.anchorY},{x:a.x,y:a.y},{x:b.anchorX,y:b.anchorY},{x:b.x,y:b.y});
   if (!hit) return;
   b.manjaHp -= a.manja.sharpness * (a.kheenching?1.7:1) * 55 * dt;
   a.manjaHp -= b.manja.sharpness * (b.kheenching?1.7:1) * 55 * dt;
   addShake(1.5);
-  if (Math.random() < .4) {
-    sparks.push({ x:hit.x, y:hit.y, vx:(Math.random()-.5)*160, vy:(Math.random()-.5)*160, life:.35 });
-    if (Math.random() < .15) playSFX('grind');
-  }
+  spawnHitSparks(hit);
   if (b.manjaHp <= 0) cutKite(b);
   else if (a.manjaHp <= 0) cutKite(a);
 }
 
-function cutKite(k) {
+function checkFightRemote(p, r, dt) { // vs real player
+  if (!p.alive || !r.alive || p.tension < .2 || r.tension < .2) return;
+  const hit = segInt(
+    {x:p.anchorX,y:p.anchorY},{x:p.x,y:p.y},
+    {x:r.anchorX,y:r.anchorY},{x:r.x,y:r.y}
+  );
+  if (!hit) return;
+  // Mujhe damage — USKE manja ki sharpness se (uska phone usko mere manja se damage karega)
+  p.manjaHp -= r.manja.sharpness * (r.kheenching?1.7:1) * 55 * dt;
+  addShake(2);
+  spawnHitSparks(hit);
+  if (p.manjaHp <= 0 && p.alive) {
+    p.alive = false; p.vy = -60; p.vx = (Math.random()-.5)*140;
+    slowMo = 1.1;
+    playSFX('cut'); playSFX('gameover');
+    addShake(10); addFlash('#ff4757', 0.2);
+    vibrate([100,50,200]);
+    startKillCam(p.x, p.y);
+    showBanner('💔 ' + r.name + ' ne kaat diya!', '#ff4757');
+    MP.reportDeath(r.id);
+  }
+}
+
+function cutKite(k) { // AI wala
   k.alive = false; k.vx = (Math.random()-.5)*140; k.vy = -60;
   slowMo = 1.1; playSFX('cut');
-  addShake(8);
-  addFlash('#ffd32a', 0.15);
+  addShake(8); addFlash('#ffd32a', 0.15);
   vibrate([80, 30, 120]);
   startKillCam(k.x, k.y);
   spawnConfetti(k.x, k.y);
@@ -189,10 +291,79 @@ function cutKite(k) {
   } else {
     playSFX('cheer'); state.cuts++;
     addStatCut();
-    const bonus = registerCut();
+    registerCut();
     store.coins += 50; saveStore();
     showBanner('🔥 KAI PO CHE! ' + k.name + ' ki kati!', '#2ed573');
   }
+}
+
+// ---------- Multiplayer Match ----------
+function startMultiplayerMatch() {
+  player = new Kite({
+    x: W/2, y: H*.35, anchorX: W/2, anchorY: H-110,
+    def: getKite(store.equipKite), manja: getManja(store.equipManja),
+    isPlayer: true, name: store.name
+  });
+  enemies = []; sparks = []; confetti = [];
+  for (const id in remoteKites) delete remoteKites[id];
+  state.mode = 'playing'; state.cuts = 0; state.practice = false; state.multiplayer = true;
+  MP.matchActive = true;
+  comboCount = 0;
+  startWindSound();
+  vibrate([50, 30, 50]);
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('controls').style.display = 'flex';
+  document.getElementById('aliveBox').style.display = 'block';
+  document.getElementById('ctrlHint').textContent = gyroActive
+    ? '📱 Phone tilt karo — patang steer hogi'
+    : '◀ Drag karo — patang steer hogi ▶';
+  showBanner('⚔️ PECHA SHURU!', '#ffd32a');
+  playSFX('cheer');
+}
+
+function checkMpEnd() {
+  if (!MP.matchActive || !state.multiplayer) return;
+  const ids = Object.keys(MP.players);
+  if (ids.length < 2) return;
+  let alive = 0, winner = null;
+  for (const id of ids) {
+    if (MP.players[id].alive !== false) { alive++; winner = id; }
+  }
+  if (alive <= 1) {
+    MP.matchActive = false;
+    setTimeout(() => showMpEnd(winner), 1500);
+  }
+}
+
+function showMpEnd(winnerId) {
+  const meWin = winnerId === MP.playerId;
+  state.mode = 'mpend';
+  stopWindSound();
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('controls').style.display = 'none';
+  addStatMatch(meWin);
+
+  if (meWin) {
+    store.coins += 200; saveStore();
+    playSFX('cheer'); vibrate([100,50,100,50,300]);
+    spawnConfetti(W/2, H/3); spawnConfetti(W/3, H/2); spawnConfetti(W*2/3, H/2);
+  } else playSFX('gameover');
+
+  const winnerName = MP.players[winnerId] ? MP.players[winnerId].name : '???';
+  document.getElementById('mpEndTitle').textContent =
+    meWin ? '🏆 TUM JEET GAYE!' : '😢 ' + winnerName + ' JEETA!';
+
+  // Scoreboard
+  const rows = Object.entries(MP.players)
+    .sort((a,b) => (b[1].cuts||0) - (a[1].cuts||0))
+    .map(([id,p],i) =>
+      `${i===0?'👑':(i+1)+'.'} ${p.name||'???'} — ✂️ ${p.cuts||0} ${p.alive!==false?'🪁':'💔'}`
+    ).join('<br>');
+  document.getElementById('mpEndBoard').innerHTML =
+    rows + (meWin ? '<br><br>🪙 <b>+200 WINNER BONUS!</b>' : '');
+
+  document.getElementById('btnMpLobby').style.display = MP.isHost ? 'block' : 'none';
+  showMenu(document.getElementById('mpEndScreen'));
 }
 
 // ---------- Drawing ----------
@@ -245,7 +416,7 @@ function drawSpool() {
   ctx.beginPath(); ctx.moveTo(-16,0); ctx.lineTo(16,0); ctx.moveTo(0,-16); ctx.lineTo(0,16); ctx.stroke();
   ctx.restore();
   ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
-  ctx.fillText(store.name, player.anchorX, player.anchorY + 32);
+  ctx.fillText(store.name + ' (TUM)', player.anchorX, player.anchorY + 32);
 }
 
 // ---------- Particles ----------
@@ -302,6 +473,13 @@ function updateHUD() {
     cb.style.display = 'block';
     document.getElementById('comboCount').textContent = comboCount;
   } else cb.style.display = 'none';
+
+  if (state.multiplayer) {
+    let alive = 0;
+    for (const id in MP.players) if (MP.players[id].alive !== false) alive++;
+    document.getElementById('aliveCount').textContent = alive + '/' + Object.keys(MP.players).length;
+  }
+
   const pct = clamp(player.manjaHp/(100*player.manja.durability), 0, 1)*100;
   const f = document.getElementById('manjaFill');
   f.style.width = pct+'%';
@@ -310,7 +488,7 @@ function updateHUD() {
   document.getElementById('windSpeed').textContent = (wind.speed*20).toFixed(0)+' km/h';
 }
 
-// ---------- Game Flow ----------
+// ---------- AI Game Flow ----------
 const AI_NAMES = ['Raju','Bunty','Chintu','Monty','Sheru','Gabbar','PK','Toofan'];
 function spawnEnemy() {
   const kd = KITES[Math.floor(Math.random()*Math.min(KITES.length, 2+Math.floor(state.cuts/3)))];
@@ -331,14 +509,16 @@ function startGame(practice = false) {
     isPlayer: true, name: store.name
   });
   enemies = []; sparks = []; confetti = [];
-  state.mode = 'playing'; state.cuts = 0; state.practice = practice;
+  for (const id in remoteKites) delete remoteKites[id];
+  state.mode = 'playing'; state.cuts = 0; state.practice = practice; state.multiplayer = false;
   spawnTimer = 1.5; comboCount = 0;
-  addStatMatch(!practice);
+  if (!practice) addStatMatch(false);
   startWindSound();
   if (!gyroCalibrated && gyroActive) calibrateGyro();
 
   document.getElementById('hud').style.display = 'flex';
   document.getElementById('controls').style.display = 'flex';
+  document.getElementById('aliveBox').style.display = 'none';
   document.getElementById('ctrlHint').textContent = gyroActive
     ? '📱 Phone tilt karo — patang steer hogi'
     : '◀ Drag karo — patang steer hogi ▶';
@@ -387,7 +567,6 @@ window.addEventListener('load', () => {
   };
   btnSound.classList.add('on');
 
-  // Practice mode
   document.getElementById('btnPractice').onclick = () => {
     store.name = document.getElementById('nameInput').value.trim() || 'Player';
     saveStore();
@@ -396,16 +575,15 @@ window.addEventListener('load', () => {
     playSFX('click');
   };
 
-  // Stats
   document.getElementById('btnStats').onclick = () => {
     const s = getStats();
     document.getElementById('statsContent').innerHTML = `
       🪁 Total Cuts: <b>${s.totalCuts}</b><br>
       🎮 Total Matches: <b>${s.totalMatches}</b><br>
-      🏆 Best in One Match: <b>${s.bestCuts}</b><br>
+      🏆 MP Wins: <b>${s.totalWins}</b><br>
+      🏅 Best in One Match: <b>${s.bestCuts}</b><br>
       🪙 Current Coins: <b>${store.coins}</b><br>
-      🪁 Patang Owned: <b>${store.ownedKites.length}/${KITES.length}</b><br>
-      🧵 Manja Owned: <b>${store.ownedManjas.length}/${MANJAS.length}</b>
+      🪁 Patang: <b>${store.ownedKites.length}/${KITES.length}</b> | 🧵 Manja: <b>${store.ownedManjas.length}/${MANJAS.length}</b>
     `;
     showMenu(document.getElementById('statsMenu'));
     playSFX('click');
@@ -446,7 +624,14 @@ function loop(now) {
     }
     player.update(dt);
 
-    if (!state.practice) {
+    if (state.multiplayer) {
+      // 🌐 MULTIPLAYER
+      MP.sendState(player);
+      syncRemoteKites(dt);
+      for (const id in remoteKites) checkFightRemote(player, remoteKites[id], dt);
+      checkMpEnd();
+    } else if (!state.practice) {
+      // 🤖 AI BATTLE
       spawnTimer -= dt;
       const aliveCount = enemies.filter(e => e.alive).length;
       const maxE = Math.min(4, 1 + Math.floor(state.cuts/2));
@@ -460,6 +645,7 @@ function loop(now) {
 
   drawWeather(ctx, W, H);
   drawWindP();
+  for (const id in remoteKites) { drawString(remoteKites[id]); drawKite(remoteKites[id]); }
   for (const e of enemies) { drawString(e); drawKite(e); }
   if (player && state.mode !== 'menu') { drawString(player); drawKite(player); drawSpool(); }
   drawSparks(dt);
