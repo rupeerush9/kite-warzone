@@ -1,7 +1,7 @@
-// www/js/data.js - 100 Unique Kites & 100 Unique Manjas Database
+// www/js/data.js - Complete 100 Kites & 100 Manjas Database
 class GameData {
   constructor() {
-    this.coins = parseInt(localStorage.getItem('kw_coins') || '2500', 10); // 2500 Starter Coins
+    this.coins = parseInt(localStorage.getItem('kw_coins') || '2500', 10);
     this.equippedKite = parseInt(localStorage.getItem('kw_equipped_kite') || '1', 10);
     this.equippedManja = parseInt(localStorage.getItem('kw_equipped_manja') || '1', 10);
     this.ownedKites = JSON.parse(localStorage.getItem('kw_owned_kites') || '[1]');
@@ -43,7 +43,6 @@ class GameData {
         secondaryColor: colorPair[1],
         speed: (1.0 + (i * 0.025)).toFixed(2),
         lift: (1.0 + (i * 0.018)).toFixed(2),
-        turnRate: (1.0 + (tier * 0.12)).toFixed(2),
         price: price
       });
     }
