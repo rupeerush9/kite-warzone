@@ -2,106 +2,111 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, orientation=landscape">
 <title>Kite Warzone</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-<!-- Camera Stream -->
+<!-- Portrait Blocker (Sirf Landscape me chalega) -->
+<div id="portraitWarning">
+  <div class="rotate-phone-icon">📱 ➔ 📲</div>
+  <h2>PHONE KO AADA KAREIN</h2>
+  <p>Kite Warzone sirf Landscape mode me chalta hai!</p>
+</div>
+
+<!-- AR Camera Stream & Canvas -->
 <video id="cameraFeed" autoplay playsinline muted></video>
 <canvas id="gameCanvas"></canvas>
 
-<!-- HUD (Game chalte waqt) -->
+<!-- HUD -->
 <div id="hud">
   <div class="hud-box" id="windBox">
     <span id="windArrow">➤</span>
     <span id="windSpeed">12 km/h</span>
   </div>
-  <div class="hud-box" id="cutBox">✂️ Cuts: <span id="cutCount">0</span></div>
-  <div class="hud-box" id="coinBox">🪙 <span id="coinCount">0</span></div>
+  <div class="hud-box">✂️ Cuts: <b id="cutCount">0</b></div>
+  <div class="hud-box">🪙 Coins: <b id="coinCount">300</b></div>
+  <div class="hud-box" id="distBox">📏 Dooriyan: <b id="distCount">40m</b></div>
   <div id="manjaBar"><div id="manjaFill"></div></div>
 </div>
 
 <div id="banner"></div>
 
-<!-- Mobile Controls -->
-<div id="controls">
-  <div class="ctrl-hint">◀ Ungli se Patang ghumao (Drag to Steer) ▶</div>
-  <div class="ctrl-btns">
-    <button id="btnDheel">📉<br>DHEEL</button>
-    <button id="btnKheencha">📈<br>KHEENCHA</button>
+<!-- Touch Joystick (Left Thumb) -->
+<div id="joystickZone">
+  <div id="joystickBase">
+    <div id="joystickKnob"></div>
   </div>
-  <div class="ctrl-row2">
-    <button id="btnToggleCamera" class="small-btn">📷 Camera: ON</button>
-    <button id="btnGyro" class="small-btn">📱 Gyro: OFF</button>
-    <button id="btnSound" class="small-btn">🔊 Sound: ON</button>
+</div>
+
+<!-- Dheel / Kheencha Action Buttons (Right Thumb) -->
+<div id="actionButtons">
+  <button id="btnKheencha" class="act-btn">⚡ KHEENCHA<br><small>(Paas Lao / Cut)</small></button>
+  <button id="btnDheel" class="act-btn">🧵 DHEEL<br><small>(Door Bhejo)</small></button>
+  <div class="hud-toggles">
+    <button id="btnToggleCam" class="mini-btn">📷 Camera</button>
+    <button id="btnToggleSound" class="mini-btn">🔊 Sound</button>
   </div>
 </div>
 
 <!-- Main Menu -->
 <div id="mainMenu" class="menu open">
-  <div class="logo-container">
+  <div class="logo-box">
     <div class="logo-kite"></div>
     <h1>KITE WARZONE</h1>
-    <p class="tagline">🔥 Asli Patangbaaz AR Experience 🔥</p>
+    <p class="tagline">🔥 Asli Patangbaaz Landscape Simulator 🔥</p>
   </div>
-
+  
   <input id="nameInput" maxlength="12" placeholder="Apna Naam Likho">
   
-  <div class="stats-preview">
-    <span>🪙 Coins: <b id="menuCoins">300</b></span>
-    <span>🏆 Best: <b id="menuBest">0</b></span>
+  <div class="menu-coins-info">
+    🪙 Coins: <b id="menuCoins">300</b> | 🏆 Best: <b id="menuBest">0</b>
   </div>
 
-  <button id="btnPlay" class="big-btn pulse-btn">⚔️ BATTLE (Play)</button>
-  <button id="btnPractice" class="big-btn practice-btn">🎯 PRACTICE (Akela)</button>
-  <button id="btnShop" class="big-btn shop-btn">🛒 SHOP & GARAGE</button>
+  <div class="menu-btn-row">
+    <button id="btnPlay" class="big-btn primary-btn">⚔️ PECHA BATTLE (vs AI)</button>
+    <button id="btnPractice" class="big-btn practice-btn">🎯 FREE FLIGHT (Practice)</button>
+    <button id="btnShop" class="big-btn shop-btn">🛒 100 KITES & MANJA SHOP</button>
+  </div>
 </div>
 
-<!-- Shop -->
+<!-- 100 Kites & 100 Manja Store -->
 <div id="shopMenu" class="menu">
-  <h2>🛒 KITE & MANJA STORE</h2>
-  <p>Aapke Coins: 🪙 <b id="shopCoins">0</b></p>
-  
-  <h3>🪁 Patang (Select Kite)</h3>
-  <div id="kiteShop" class="shop-grid"></div>
-  
-  <h3>🧵 Manja (Select Thread)</h3>
-  <div id="manjaShop" class="shop-grid"></div>
-  
-  <button id="btnCloseShop" class="big-btn">✔ DONE / WAPAS</button>
+  <div class="shop-header">
+    <h2>🛒 100 KITES & 100 MANJA STORE</h2>
+    <div class="shop-coins">🪙 Coins: <b id="shopCoins">300</b></div>
+  </div>
+
+  <!-- Tabs: Kites vs Manja -->
+  <div class="shop-tabs">
+    <button id="tabKites" class="tab-btn active">🪁 KITES (100)</button>
+    <button id="tabManjas" class="tab-btn">🧵 MANJA (100)</button>
+  </div>
+
+  <!-- Tier Filter -->
+  <div class="tier-filters" id="tierFilters"></div>
+
+  <!-- Items Grid -->
+  <div id="shopGrid" class="shop-grid"></div>
+
+  <button id="btnCloseShop" class="big-btn close-btn">✔ WAPAS CHALO</button>
 </div>
 
-<!-- Game Over Screen -->
+<!-- Game Over -->
 <div id="gameOverScreen" class="menu">
   <h1 id="goTitle">💔 PATANG KAT GAYI!</h1>
   <p id="goStats"></p>
-  <button id="btnRestart" class="big-btn pulse-btn">🔄 PHIR SE LADO</button>
-  <button id="btnMenu" class="big-btn">🏠 MAIN MENU</button>
+  <div class="menu-btn-row">
+    <button id="btnRestart" class="big-btn primary-btn">🔄 PHIR SE LADO</button>
+    <button id="btnMenu" class="big-btn">🏠 MAIN MENU</button>
+  </div>
 </div>
 
 <script src="js/data.js"></script>
 <script src="js/sound.js"></script>
-<script src="js/gyro.js"></script>
-<script src="js/effects.js"></script>
-<script src="js/shop.js"></script>
 <script src="js/controls.js"></script>
-<script src="js/game.js"></script>
-<!-- PEHLE GAME ENGINE (Ye hamesha chalega, chahe internet ho ya na ho) -->
-<script src="js/data.js"></script>
-<script src="js/sound.js"></script>
-<script src="js/gyro.js"></script>
-<script src="js/effects.js"></script>
 <script src="js/shop.js"></script>
-<script src="js/controls.js"></script>
 <script src="js/game.js"></script>
-
-<!-- BAAD ME MULTIPLAYER (Safe Mode me load hoga) -->
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-<script src="js/firebase-config.js"></script>
-<script src="js/multiplayer.js"></script>
-
 </body>
 </html>
