@@ -1,42 +1,98 @@
-// ============ CONTROLS ============
-const input = { steer:0, kheencha:false, dheel:false };
-function bindHold(id, set) {
-  const el = document.getElementById(id);
-  const on = e => { e.preventDefault(); set(true); el.classList.add('active'); };
-  const off = e => { e.preventDefault(); set(false); el.classList.remove('active'); };
-  el.addEventListener('touchstart', on, {passive:false});
-  el.addEventListener('touchend', off);
-  el.addEventListener('touchcancel', off);
-  el.addEventListener('mousedown', on);
-  el.addEventListener('mouseup', off);
-  el.addEventListener('mouseleave', off);
+// ============ TOUCH ANALOG JOYSTICK & CONTROLS ============
+const input = { steer: 0, pitch: 0, kheencha: false, dheel: false };
+
+const joyZone = document.getElementById('joystickZone');
+const joyBase = document.getElementById('joystickBase');
+const joyKnob = document.getElementById('joystickKnob');
+
+let joyActive = false;
+let joyTouchId = null;
+let joyCenterX = 0, joyCenterY = 0;
+const JOY_RADIUS = 48;
+
+function updateJoyCenter() {
+  const rect = joyBase.getBoundingClientRect();
+  joyCenterX = rect.left + rect.width / 2;
+  joyCenterY = rect.top + rect.height / 2;
 }
-bindHold('btnKheencha', v => input.kheencha = v);
-bindHold('btnDheel', v => input.dheel = v);
-let steerId = null, steerX = 0;
-const isUI = t => t.target.closest('button') || t.target.closest('.menu');
-window.addEventListener('touchstart', e => {
-  if (!window.state || state.mode !== 'playing') return;
+
+window.addEventListener('resize', updateJoyCenter);
+setTimeout(updateJoyCenter, 500);
+
+joyZone.addEventListener('touchstart', e => {
+  e.preventDefault();
+  updateJoyCenter();
   for (const t of e.changedTouches) {
-    if (isUI(t)) continue;
-    if (steerId === null) { steerId = t.identifier; steerX = t.clientX; }
+    joyTouchId = t.identifier;
+    joyActive = true;
+    handleJoyMove(t.clientX, t.clientY);
+    break;
   }
-}, {passive:false});
+}, { passive: false });
+
 window.addEventListener('touchmove', e => {
-  for (const t of e.changedTouches) if (t.identifier === steerId) {
-    input.steer = clamp((t.clientX-steerX)/110, -1, 1); e.preventDefault();
+  if (!joyActive) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyTouchId) {
+      handleJoyMove(t.clientX, t.clientY);
+      e.preventDefault();
+      break;
+    }
   }
-}, {passive:false});
-const steerEnd = e => {
-  for (const t of e.changedTouches) if (t.identifier === steerId) {
-    steerId = null; input.steer = 0;
+}, { passive: false });
+
+function handleJoyMove(x, y) {
+  const dx = x - joyCenterX;
+  const dy = y - joyCenterY;
+  const dist = Math.hypot(dx, dy);
+  const angle = Math.atan2(dy, dx);
+  const clampedDist = Math.min(dist, JOY_RADIUS);
+
+  const knobX = Math.cos(angle) * clampedDist;
+  const knobY = Math.sin(angle) * clampedDist;
+  joyKnob.style.transform = `translate(calc(-50% + ${knobX}px), calc(-50% + ${knobY}px))`;
+
+  // Horizontal Steer (-1 to 1)
+  input.steer = knobX / JOY_RADIUS;
+  // Vertical Pitch
+  input.pitch = knobY / JOY_RADIUS;
+}
+
+const resetJoy = e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyTouchId) {
+      joyActive = false;
+      joyTouchId = null;
+      input.steer = 0;
+      input.pitch = 0;
+      joyKnob.style.transform = 'translate(-50%, -50%)';
+      break;
+    }
   }
 };
-window.addEventListener('touchend', steerEnd);
-window.addEventListener('touchcancel', steerEnd);
-let mDown = false, mX = 0;
-window.addEventListener('mousedown', e => {
-  if (!isUI(e) && window.state && state.mode === 'playing') { mDown = true; mX = e.clientX; }
+
+window.addEventListener('touchend', resetJoy);
+window.addEventListener('touchcancel', resetJoy);
+
+// Action Buttons
+function bindHold(id, onAction) {
+  const btn = document.getElementById(id);
+  const start = e => { e.preventDefault(); onAction(true); btn.classList.add('active'); };
+  const end = e => { e.preventDefault(); onAction(false); btn.classList.remove('active'); };
+  btn.addEventListener('touchstart', start, { passive: false });
+  btn.addEventListener('touchend', end);
+  btn.addEventListener('touchcancel', end);
+  btn.addEventListener('mousedown', start);
+  btn.addEventListener('mouseup', end);
+  btn.addEventListener('mouseleave', end);
+}
+
+bindHold('btnKheencha', v => {
+  input.kheencha = v;
+  if (v) SFX.kheencha();
 });
-window.addEventListener('mousemove', e => { if (mDown) input.steer = clamp((e.clientX-mX)/110, -1, 1); });
-window.addEventListener('mouseup', () => { mDown = false; input.steer = 0; });
+
+bindHold('btnDheel', v => {
+  input.dheel = v;
+  if (v) SFX.dheel();
+});
