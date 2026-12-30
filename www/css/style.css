@@ -1,0 +1,59 @@
+— Phase 2 Version
+CSS
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; overflow:hidden; background:#000; font-family:'Segoe UI',sans-serif; touch-action:none; overscroll-behavior:none; user-select:none; }
+
+#cameraFeed { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; }
+#gameCanvas { position:fixed; inset:0; z-index:1; }
+
+/* HUD */
+#hud { position:fixed; top:10px; left:10px; right:10px; z-index:3; display:none; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; }
+.hud-box { background:rgba(0,0,0,.55); color:#fff; padding:8px 10px; border-radius:12px; font-weight:bold; font-size:14px; }
+#windArrow { display:inline-block; transition:transform .3s; color:#ffd32a; }
+#manjaBar { position:fixed; top:54px; left:10px; right:10px; height:10px; background:rgba(0,0,0,.5); border-radius:6px; overflow:hidden; }
+#manjaFill { height:100%; width:100%; background:#2ed573; transition:width .2s; }
+#comboBox { background:rgba(255,71,87,.7); animation:pulse .5s infinite alternate; }
+@keyframes pulse { from { transform:scale(1); } to { transform:scale(1.1); } }
+
+/* Banner */
+#banner { position:fixed; top:35%; left:0; right:0; z-index:5; text-align:center; font-size:34px; font-weight:900; color:#fff; text-shadow:0 3px 12px #000; opacity:0; transform:scale(.6); transition:all .25s; pointer-events:none; }
+#banner.show { opacity:1; transform:scale(1); }
+
+/* Controls */
+#controls { position:fixed; bottom:0; left:0; right:0; z-index:3; display:none; flex-direction:column; align-items:center; padding-bottom:14px; }
+.ctrl-hint { color:#fff; background:rgba(0,0,0,.45); padding:5px 14px; border-radius:14px; font-size:12px; margin-bottom:10px; }
+.ctrl-btns { display:flex; gap:16px; margin-bottom:8px; }
+.ctrl-btns button { width:120px; height:76px; border:none; border-radius:18px; font-size:17px; font-weight:900; color:#fff; box-shadow:0 4px 0 rgba(0,0,0,.4); }
+#btnDheel { background:linear-gradient(#3498db,#2471a3); }
+#btnKheencha { background:linear-gradient(#e67e22,#ca6f1e); }
+.ctrl-btns button.active { transform:translateY(4px); box-shadow:none; filter:brightness(1.3); }
+.ctrl-row2 { display:flex; gap:10px; }
+.small-btn { padding:8px 16px; border:none; border-radius:10px; font-size:13px; font-weight:bold; background:rgba(255,255,255,.2); color:#fff; }
+.small-btn.on { background:rgba(46,213,115,.5); }
+
+/* Menus */
+.menu { position:fixed; inset:0; z-index:10; display:none; flex-direction:column; align-items:center; justify-content:center; gap:12px; background:rgba(10,10,30,.92); backdrop-filter:blur(6px); color:#fff; padding:20px; overflow-y:auto; }
+.menu.open { display:flex; }
+.menu h1 { font-size:42px; text-align:center; color:#ffd32a; text-shadow:0 4px 0 #c0392b; line-height:1.1; }
+.menu h2 { color:#ffd32a; }
+.tagline { color:#7ec8e3; margin-top:-8px; }
+#nameInput { padding:12px 18px; font-size:17px; border-radius:12px; border:2px solid #ffd32a; background:#1e2a38; color:#fff; text-align:center; width:250px; }
+.big-btn { width:250px; padding:14px; font-size:18px; font-weight:900; border:none; border-radius:14px; background:linear-gradient(#2ed573,#219e52); color:#fff; box-shadow:0 4px 0 rgba(0,0,0,.4); }
+.big-btn.locked { background:linear-gradient(#576574,#2f3640); }
+.big-btn.practice-btn { background:linear-gradient(#9b59b6,#8e44ad); }
+.big-btn.shop-btn { background:linear-gradient(#e67e22,#d35400); }
+.big-btn.stats-btn { background:linear-gradient(#3498db,#2980b9); }
+.big-btn:active { transform:translateY(3px); box-shadow:none; }
+
+/* Shop */
+.shop-grid { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; max-width:420px; }
+.card { width:120px; background:#1e2a38; border:2px solid #34495e; border-radius:14px; padding:10px; text-align:center; display:flex; flex-direction:column; gap:5px; align-items:center; }
+.card.equipped { border-color:#ffd32a; box-shadow:0 0 12px rgba(255,211,42,.3); }
+.card-kite { width:44px; height:44px; transform:rotate(45deg); border-radius:6px; margin:6px; }
+.card small { font-size:10px; color:#9fb3c8; }
+.card button { width:100%; padding:7px; border:none; border-radius:8px; font-weight:bold; background:#f39c12; color:#1e2a38; }
+
+/* Stats */
+.stats-box { background:#1e2a38; border-radius:14px; padding:20px; width:280px; text-align:center; line-height:2; }
+.stats-box b { color:#ffd32a; }

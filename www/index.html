@@ -1,0 +1,92 @@
+— Phase 2 Version
+HTML
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kite Warzone</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<video id="cameraFeed" autoplay playsinline muted></video>
+<canvas id="gameCanvas"></canvas>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-box">
+    <span id="windArrow">➤</span>
+    <span id="windSpeed">0 km/h</span>
+  </div>
+  <div class="hud-box" id="weatherBox">☀️</div>
+  <div class="hud-box">✂️ <span id="cutCount">0</span></div>
+  <div class="hud-box" id="comboBox" style="display:none">🔥x<span id="comboCount">0</span></div>
+  <div class="hud-box">🪙 <span id="coinCount">0</span></div>
+  <div id="manjaBar"><div id="manjaFill"></div></div>
+</div>
+
+<div id="banner"></div>
+
+<!-- Controls -->
+<div id="controls">
+  <div class="ctrl-hint" id="ctrlHint">◀ Drag karo — patang steer hogi ▶</div>
+  <div class="ctrl-btns">
+    <button id="btnDheel">📉<br>DHEEL</button>
+    <button id="btnKheencha">📈<br>KHEENCHA</button>
+  </div>
+  <div class="ctrl-row2">
+    <button id="btnGyro" class="small-btn">🎮 GYRO: OFF</button>
+    <button id="btnSound" class="small-btn">🔊 ON</button>
+  </div>
+</div>
+
+<!-- Main Menu -->
+<div id="mainMenu" class="menu open">
+  <h1>🪁 KITE<br>WARZONE</h1>
+  <p class="tagline">Aasmaan me utro... ya kat jao!</p>
+  <input id="nameInput" maxlength="12" placeholder="Apna naam likho">
+  <p>🪙 Coins: <b id="menuCoins">0</b> &nbsp;|&nbsp; 🏆 Best: <b id="menuBest">0</b></p>
+  <button id="btnPlay" class="big-btn">⚔️ BATTLE (vs AI)</button>
+  <button id="btnPractice" class="big-btn practice-btn">🎯 PRACTICE MODE</button>
+  <button id="btnMultiplayer" class="big-btn locked">🌐 MULTIPLAYER 🔒</button>
+  <button id="btnShop" class="big-btn shop-btn">🛒 SHOP</button>
+  <button id="btnStats" class="big-btn stats-btn">📊 STATS</button>
+</div>
+
+<!-- Shop -->
+<div id="shopMenu" class="menu">
+  <h2>🛒 SHOP</h2>
+  <p>🪙 <b id="shopCoins">0</b></p>
+  <h3>🪁 Patang</h3>
+  <div id="kiteShop" class="shop-grid"></div>
+  <h3>🧵 Manja</h3>
+  <div id="manjaShop" class="shop-grid"></div>
+  <button id="btnCloseShop" class="big-btn">✔ Done</button>
+</div>
+
+<!-- Stats -->
+<div id="statsMenu" class="menu">
+  <h2>📊 STATS</h2>
+  <div id="statsContent" class="stats-box"></div>
+  <button id="btnCloseStats" class="big-btn">✔ Done</button>
+</div>
+
+<!-- Game Over -->
+<div id="gameOverScreen" class="menu">
+  <h1 id="goTitle">💔 PATANG KAT GAYI!</h1>
+  <p id="goStats"></p>
+  <button id="btnRestart" class="big-btn">🔄 PHIR SE</button>
+  <button id="btnMenu" class="big-btn">🏠 MENU</button>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/gyro.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
