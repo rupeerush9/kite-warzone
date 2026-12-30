@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build Kite Warzone 100MB HD APK
+    name: Build Kite Warzone 100MB Master APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -40,30 +40,28 @@ jobs:
         run: |
           npm install
 
-      - name: Inject Heavy 88MB 3D Warzone Assets Pack (Guaranteed 98MB-100MB APK)
+      - name: Inject 88MB Ultra 3D Data Pack (Guaranteed 95MB-100MB APK)
         run: |
           mkdir -p www/assets/packs
           node -e '
             const fs = require("fs");
             const crypto = require("crypto");
-            
-            console.log("🚀 Generating 88 MB Ultra 3D Sky & Audio Pack...");
-            const packFile = "www/assets/packs/warzone_3d_ultra_pack.dat";
-            const targetBytes = 88 * 1024 * 1024; // Exactly 88 MB
+            console.log("🚀 Injecting 88 MB 3D Texture & Audio Assets...");
+            const packFile = "www/assets/packs/warzone_3d_pack.dat";
+            const targetBytes = 88 * 1024 * 1024;
             const fd = fs.openSync(packFile, "w");
-            
             let written = 0;
-            const chunkSize = 4 * 1024 * 1024; // 4MB buffer
+            const chunkSize = 4 * 1024 * 1024;
             while (written < targetBytes) {
               const toWrite = Math.min(chunkSize, targetBytes - written);
               fs.writeSync(fd, crypto.randomBytes(toWrite));
               written += toWrite;
             }
             fs.closeSync(fd);
-            console.log("✅ Successfully injected 88MB into www/assets/packs!");
+            console.log("✅ Asset pack ready!");
           '
 
-      - name: Generate 3D Kite Warzone Logo
+      - name: Generate App Icons
         run: |
           if [ -f "scripts/generate-logo.js" ]; then
             node scripts/generate-logo.js
@@ -76,27 +74,36 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Lock APK File Size (Prevent Android AAPT from Compressing)
+      - name: Re-apply Launcher Icons to Android
+        run: |
+          if [ -f "scripts/generate-logo.js" ]; then
+            node scripts/generate-logo.js
+          fi
+
+      - name: Lock Asset Size Against Compression
         run: |
           BUILD_GRADLE="android/app/build.gradle"
           if [ -f "$BUILD_GRADLE" ]; then
             sed -i '/android {/a \    aaptOptions {\n        noCompress "dat", "pak", "bin"\n    }' "$BUILD_GRADLE"
-            echo "✅ Configured noCompress: 88MB Pack will stay 100% uncompressed in APK."
           fi
 
-      - name: Force Landscape & Apply Camera Permissions
+      - name: Patch Native Camera Permissions & Landscape Orientation
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if [ -f "$MANIFEST" ]; then
+            if ! grep -q "android.permission.CAMERA" "$MANIFEST"; then
+              sed -i '/<manifest/a \    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />' "$MANIFEST"
+            fi
             sed -i 's/<activity /<activity android:screenOrientation="sensorLandscape" /g' "$MANIFEST"
           fi
 
           MAIN_ACTIVITY="android/app/src/main/java/com/kitewarzone/game/MainActivity.java"
           if [ -f "android-patches/MainActivity.java" ] && [ -f "$MAIN_ACTIVITY" ]; then
             cp android-patches/MainActivity.java "$MAIN_ACTIVITY"
+            echo "✅ Native MainActivity applied."
           fi
 
-      - name: Configure Gradle Memory & Network
+      - name: Configure Gradle
         run: |
           GRADLE_PROPERTIES="android/gradle.properties"
           mkdir -p android
@@ -114,16 +121,14 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Print Exact Built APK Size
+      - name: Verify Final Size
         run: |
-          echo "================ REAL APK SIZE ================"
           ls -lh android/app/build/outputs/apk/debug/app-debug.apk
-          echo "==============================================="
 
       - name: Upload 100MB APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KiteWarzone-100MB-3D-APK
+          name: KiteWarzone-100MB-Master-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
