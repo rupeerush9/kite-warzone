@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build Kite Warzone APK (80MB - 100MB HD Edition)
+    name: Build Kite Warzone APK (With Logo & Multiplayer)
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -27,11 +27,10 @@ jobs:
           distribution: 'zulu'
           java-version: '17'
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 20 (Fixed No-Lockfile Cache)
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: 'npm'
 
       - name: Accept Android SDK Licenses
         run: |
@@ -41,9 +40,17 @@ jobs:
         run: |
           npm install
 
-      - name: Generate Heavy 4K Textures & Hindi Voiceover Tracks (80MB - 100MB APK)
+      - name: Generate Heavy 4K Textures & Hindi Voiceover Tracks
         run: |
-          node scripts/generate-assets.js
+          if [ -f "scripts/generate-assets.js" ]; then
+            node scripts/generate-assets.js
+          fi
+
+      - name: Generate 3D Kite Warzone Logos & App Icons
+        run: |
+          if [ -f "scripts/generate-logo.js" ]; then
+            node scripts/generate-logo.js
+          fi
 
       - name: Add & Sync Capacitor Android
         run: |
@@ -52,26 +59,28 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Patch Android Camera Permission & Landscape Lock
+      - name: Apply Icons to Android Mipmap Folders
+        run: |
+          if [ -f "scripts/generate-logo.js" ]; then
+            node scripts/generate-logo.js
+          fi
+
+      - name: Patch Android Permissions & Landscape Lock
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
-          
-          # Add Camera permission if not present
-          if ! grep -q "android.permission.CAMERA" "$MANIFEST"; then
-            sed -i '/<manifest/a \    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />' "$MANIFEST"
+          if [ -f "$MANIFEST" ]; then
+            if ! grep -q "android.permission.CAMERA" "$MANIFEST"; then
+              sed -i '/<manifest/a \    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />' "$MANIFEST"
+            fi
+            sed -i 's/android:screenOrientation="[^"]*"/android:screenOrientation="sensorLandscape"/g' "$MANIFEST"
           fi
-          
-          # Force landscape orientation
-          sed -i 's/android:screenOrientation="[^"]*"/android:screenOrientation="sensorLandscape"/g' "$MANIFEST"
 
-          # Apply Native Camera Permissions Bridge
           MAIN_ACTIVITY="android/app/src/main/java/com/kitewarzone/game/MainActivity.java"
           if [ -f "android-patches/MainActivity.java" ] && [ -f "$MAIN_ACTIVITY" ]; then
             cp android-patches/MainActivity.java "$MAIN_ACTIVITY"
-            echo "Successfully applied native camera permission patches."
           fi
 
-      - name: Configure Gradle Network & Memory Optimizations
+      - name: Configure Gradle Network & Memory
         run: |
           GRADLE_PROPERTIES="android/gradle.properties"
           mkdir -p android
@@ -89,14 +98,10 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace || ./gradlew assembleDebug --no-daemon --refresh-dependencies
 
-      - name: Verify Built APK Size
-        run: |
-          ls -lh android/app/build/outputs/apk/debug/app-debug.apk
-
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KiteWarzone-HD-80MB-APK
+          name: KiteWarzone-Multiplayer-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
