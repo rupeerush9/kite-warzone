@@ -36,9 +36,12 @@ jobs:
       - name: Capacitor sync
         run: npx cap sync
 
-      - name: Camera permission inject
+      - name: Lock Landscape & Camera Permission
         run: |
+          # Camera permission
           sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA" />\n    <application|' android/app/src/main/AndroidManifest.xml
+          # Force Landscape Mode in AndroidManifest
+          sed -i 's|android:name=".MainActivity"|android:name=".MainActivity" android:screenOrientation="sensorLandscape"|' android/app/src/main/AndroidManifest.xml
           mkdir -p android/app/src/main/java/com/kitewarzone/game
           if [ -f "android-patches/MainActivity.java" ]; then
             cp android-patches/MainActivity.java android/app/src/main/java/com/kitewarzone/game/MainActivity.java
