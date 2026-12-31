@@ -1,139 +1,108 @@
-// www/js/shop.js - Renders 110 Kites & 100 Real Dor Reels
-class ShopManager {
-  constructor() {
-    this.currentTab = 'kites';
-    this.init();
-  }
-
-  init() {
-    document.addEventListener('DOMContentLoaded', () => {
+/* Kite Warzone - Shop Renderer */
+(function() {
+  class ShopInterface {
+    render(tabType) {
+      const container = document.getElementById('shop-items-container');
       const tabKites = document.getElementById('tab-kites');
-      const tabManjas = document.getElementById('tab-manjas');
+      const tabReels = document.getElementById('tab-reels');
+      if (!container || !window.GameData) return;
 
-      if (tabKites) {
-        tabKites.addEventListener('click', () => {
-          this.currentTab = 'kites';
-          tabKites.style.background = '#ff4500';
-          if (tabManjas) tabManjas.style.background = '#333';
-          this.renderItems();
+      container.innerHTML = '';
+
+      if (tabType === 'kites') {
+        tabKites.classList.add('active');
+        tabReels.classList.remove('active');
+
+        window.GameData.kites.forEach(k => {
+          const isOwned = window.GameData.ownedKites.includes(k.id);
+          const isEquipped = window.GameData.equippedKite === k.id;
+
+          const card = document.createElement('div');
+          card.className = `shop-item-card ${isEquipped ? 'equipped' : ''}`;
+
+          // Mathematical SVG Render
+          let pointsStr = '';
+          k.svgPoints.forEach(p => { pointsStr += `${p[0]},${p[1]} `; });
+
+          card.innerHTML = `
+            <div class="shop-item-preview">
+              <svg width="60" height="60" viewBox="0 0 80 80">
+                <polygon points="${pointsStr.trim()}" fill="${k.color1}" stroke="${k.color2}" stroke-width="2.5" />
+                <line x1="40" y1="8" x2="40" y2="72" stroke="#ffffff" stroke-width="1.5" />
+              </svg>
+            </div>
+            <div class="shop-item-name">${k.name}</div>
+            <button class="shop-item-btn ${isOwned ? 'btn-equip' : 'btn-buy'}" onclick="window.ShopUI.handleAction('kites', ${k.id}, ${k.price})">
+              ${isEquipped ? 'EQUIPPED' : (isOwned ? 'EQUIP' : `💰 ${k.price}`)}
+            </button>
+          `;
+          container.appendChild(card);
+        });
+      } else {
+        tabKites.classList.remove('active');
+        tabReels.classList.add('active');
+
+        window.GameData.reels.forEach(r => {
+          const isOwned = window.GameData.ownedReels.includes(r.id);
+          const isEquipped = window.GameData.equippedReel === r.id;
+
+          const card = document.createElement('div');
+          card.className = `shop-item-card ${isEquipped ? 'equipped' : ''}`;
+
+          card.innerHTML = `
+            <div class="shop-item-preview">
+              <div style="width:48px;height:48px;border-radius:50%;background:${r.color};border:4px solid #8d6e63;box-shadow:0 3px 8px rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;">
+                <div style="width:14px;height:14px;border-radius:50%;background:#3e2723;"></div>
+              </div>
+            </div>
+            <div class="shop-item-name">${r.name}</div>
+            <button class="shop-item-btn ${isOwned ? 'btn-equip' : 'btn-buy'}" onclick="window.ShopUI.handleAction('reels', ${r.id}, ${r.price})">
+              ${isEquipped ? 'EQUIPPED' : (isOwned ? 'EQUIP' : `💰 ${r.price}`)}
+            </button>
+          `;
+          container.appendChild(card);
         });
       }
+    }
 
-      if (tabManjas) {
-        tabManjas.addEventListener('click', () => {
-          this.currentTab = 'manjas';
-          tabManjas.style.background = '#ff4500';
-          if (tabKites) tabKites.style.background = '#333';
-          this.renderItems();
-        });
+    handleAction(type, id, price) {
+      if (!window.GameData) return;
+
+      if (type === 'kites') {
+        if (window.GameData.ownedKites.includes(id)) {
+          window.GameData.equippedKite = id;
+          localStorage.setItem('kw_equipped_kite', id);
+        } else {
+          if (window.GameData.coins >= price) {
+            window.GameData.setCoins(window.GameData.coins - price);
+            window.GameData.ownedKites.push(id);
+            localStorage.setItem('kw_owned_kites', JSON.stringify(window.GameData.ownedKites));
+            window.GameData.equippedKite = id;
+            localStorage.setItem('kw_equipped_kite', id);
+          } else {
+            alert('Not enough coins!');
+          }
+        }
+        this.render('kites');
+      } else {
+        if (window.GameData.ownedReels.includes(id)) {
+          window.GameData.equippedReel = id;
+          localStorage.setItem('kw_equipped_reel', id);
+        } else {
+          if (window.GameData.coins >= price) {
+            window.GameData.setCoins(window.GameData.coins - price);
+            window.GameData.ownedReels.push(id);
+            localStorage.setItem('kw_owned_reels', JSON.stringify(window.GameData.ownedReels));
+            window.GameData.equippedReel = id;
+            localStorage.setItem('kw_equipped_reel', id);
+          } else {
+            alert('Not enough coins!');
+          }
+        }
+        this.render('reels');
       }
-    });
-  }
-
-  renderItems() {
-    const container = document.getElementById('shop-items-container');
-    const coinsEl = document.getElementById('shop-coins');
-    if (!container) return;
-
-    if (coinsEl && window.gameData) {
-      coinsEl.innerText = window.gameData.coins;
-    }
-
-    container.innerHTML = '';
-
-    if (this.currentTab === 'kites') {
-      window.gameData.kites.forEach(kite => {
-        const isOwned = window.gameData.ownedKites.includes(kite.id);
-        const isEquipped = window.gameData.equippedKite === kite.id;
-
-        const card = document.createElement('div');
-        card.className = 'shop-card';
-        card.innerHTML = `
-          <div class="card-preview kite-svg-wrapper">
-            ${kite.svg}
-          </div>
-          <div class="card-title">${kite.name}</div>
-          <div class="card-stats">
-            <span>⚡ Speed: ${kite.speed}x</span>
-            <span>💨 Lift: ${kite.lift}x</span>
-          </div>
-          <div class="card-action" style="width:100%;">
-            ${isEquipped ? `<button class="btn-shop-action btn-equipped" disabled>EQUIPPED</button>` :
-              isOwned ? `<button class="btn-shop-action btn-equip" onclick="window.shopManager.equipKite(${kite.id})">EQUIP</button>` :
-              `<button class="btn-shop-action btn-buy" onclick="window.shopManager.buyKite(${kite.id}, ${kite.price})">🪙 ${kite.price}</button>`}
-          </div>
-        `;
-        container.appendChild(card);
-      });
-    } else {
-      window.gameData.manjas.forEach(manja => {
-        const isOwned = window.gameData.ownedManjas.includes(manja.id);
-        const isEquipped = window.gameData.equippedManja === manja.id;
-
-        const card = document.createElement('div');
-        card.className = 'shop-card';
-        card.innerHTML = `
-          <div class="reel-box">
-            <div class="reel-cap" style="background: ${manja.capColor}"></div>
-            <div class="reel-thread" style="background: ${manja.gradient}"></div>
-            <div class="reel-cap" style="background: ${manja.capColor}"></div>
-          </div>
-          <div class="card-title" style="margin-top:4px;">
-            ${manja.name}
-            ${manja.isRealCotton ? `<small style="display:block; color:#ff8a8a; font-size:9px;">(${manja.subtitle})</small>` : ''}
-          </div>
-          <div class="card-stats">
-            <span>⚔️ Sharp: ${manja.sharpness}x</span>
-            <span>🛡️ Shield: ${manja.durability}x</span>
-          </div>
-          <div class="card-action" style="width:100%;">
-            ${isEquipped ? `<button class="btn-shop-action btn-equipped" disabled>EQUIPPED</button>` :
-              isOwned ? `<button class="btn-shop-action btn-equip" onclick="window.shopManager.equipManja(${manja.id})">EQUIP</button>` :
-              `<button class="btn-shop-action btn-buy" onclick="window.shopManager.buyManja(${manja.id}, ${manja.price})">🪙 ${manja.price}</button>`}
-          </div>
-        `;
-        container.appendChild(card);
-      });
     }
   }
 
-  buyKite(id, price) {
-    if (window.gameData.coins >= price) {
-      window.gameData.coins -= price;
-      window.gameData.ownedKites.push(id);
-      window.gameData.equippedKite = id;
-      window.gameData.save();
-      this.renderItems();
-      alert('🎉 Nayi Designer Patang Unlock & Equip Ho Gayi!');
-    } else {
-      alert('❌ Coins kam hain! Pecha jeet kar coins kamao.');
-    }
-  }
-
-  equipKite(id) {
-    window.gameData.equippedKite = id;
-    window.gameData.save();
-    this.renderItems();
-  }
-
-  buyManja(id, price) {
-    if (window.gameData.coins >= price) {
-      window.gameData.coins -= price;
-      window.gameData.ownedManjas.push(id);
-      window.gameData.equippedManja = id;
-      window.gameData.save();
-      this.renderItems();
-      alert('🎉 Asli Dor Reel Unlock & Equip Ho Gayi!');
-    } else {
-      alert('❌ Coins kam hain! Pecha jeet kar coins kamao.');
-    }
-  }
-
-  equipManja(id) {
-    window.gameData.equippedManja = id;
-    window.gameData.save();
-    this.renderItems();
-  }
-}
-
-window.shopManager = new ShopManager();
+  window.ShopUI = new ShopInterface();
+})();
