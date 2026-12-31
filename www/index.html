@@ -46,6 +46,55 @@
       display: flex;
     }
 
+    /* LIVE CLOUD ANNOUNCEMENT MARQUEE */
+    #live-announcement-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      background: linear-gradient(90deg, #ff0055, #ff5500);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 4px 0;
+      overflow: hidden;
+      white-space: nowrap;
+      z-index: 100;
+      display: none;
+      border-bottom: 1px solid #ffd700;
+    }
+    .marquee-inner {
+      display: inline-block;
+      padding-left: 100%;
+      animation: marqueeAnim 18s linear infinite;
+    }
+    @keyframes marqueeAnim {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* MAINTENANCE LOCK OVERLAY */
+    #maintenance-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(30, 10, 20, 0.98), rgba(5, 2, 5, 0.99));
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+    .maint-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px solid #ff1744;
+      border-radius: 20px;
+      padding: 32px;
+      max-width: 480px;
+      box-shadow: 0 10px 30px rgba(255, 23, 68, 0.3);
+    }
+
     /* START SCREEN */
     #screen-start {
       flex-direction: column;
@@ -226,7 +275,7 @@
       font-size: 0.95rem;
     }
 
-    /* TOUCH CONTROLS (Joystick Left, Actions Right) */
+    /* TOUCH CONTROLS */
     #touch-controls {
       position: absolute;
       bottom: 0;
@@ -479,6 +528,19 @@
 </head>
 <body>
 
+  <!-- LIVE MARQUEE ANNOUNCEMENT -->
+  <div id="live-announcement-bar">
+    <div class="marquee-inner" id="announcement-ticker-text">🪁 Welcome to Kite Warzone! Kai Po Che!</div>
+  </div>
+
+  <!-- MAINTENANCE LOCK OVERLAY -->
+  <div id="maintenance-overlay">
+    <div class="maint-box">
+      <h2 style="color:#ffd700; margin-bottom:12px;">🛠️ SERVER MAINTENANCE</h2>
+      <p id="maintenance-msg" style="color:#cbd5e1; line-height:1.5;">Kite Warzone is currently undergoing scheduled server upgrades. Please check back shortly!</p>
+    </div>
+  </div>
+
   <!-- Hidden off-screen rear camera stream -->
   <video id="camera-video" playsinline muted autoplay></video>
 
@@ -546,14 +608,12 @@
 
     <!-- TOUCH CONTROLS -->
     <div id="touch-controls">
-      <!-- Joystick Left -->
       <div id="joystick-zone">
         <div id="joystick-base">
           <div id="joystick-knob"></div>
         </div>
       </div>
 
-      <!-- Round Action Buttons Right -->
       <div class="action-buttons">
         <button id="btn-dheel" class="action-btn">
           <span>DHEEL</span>
@@ -566,7 +626,6 @@
       </div>
     </div>
 
-    <!-- CUT NOTIFICATION BANNER -->
     <div id="cut-banner">KAI PO CHE!</div>
   </div>
 
@@ -604,6 +663,7 @@
 
   <!-- Scripts -->
   <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/controls.js"></script>
   <script src="js/shop.js"></script>
@@ -611,7 +671,6 @@
   <script>
     let gameInstance = null;
 
-    // Start AR Camera stream in background
     async function initCamera() {
       const video = document.getElementById('camera-video');
       try {
@@ -633,7 +692,6 @@
       const video = document.getElementById('camera-video');
       gameInstance = new KiteEngine(canvas, video);
 
-      // Screen navigation
       const startScreen = document.getElementById('screen-start');
       const hudContainer = document.getElementById('hud-container');
       const shopScreen = document.getElementById('screen-shop');
