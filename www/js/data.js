@@ -2,7 +2,7 @@
 (function() {
   class GameDataManager {
     constructor() {
-      this.coins = Number(localStorage.getItem('kw_coins')) || 2500;
+      this.coins = Number(localStorage.getItem('kw_coins') ?? 2500);
       this.equippedKite = Number(localStorage.getItem('kw_equipped_kite')) || 1;
       this.equippedReel = Number(localStorage.getItem('kw_equipped_reel')) || 1;
 
@@ -62,13 +62,21 @@
         const color1 = colors[(i - 1) % colors.length];
         const color2 = colors[i % colors.length];
 
-        // Mathematical SVG Points Generator
-        const pts = [];
-        const numSides = 4 + (subId % 5);
-        for (let s = 0; s < numSides; s++) {
-          const ang = (s / numSides) * Math.PI * 2 - Math.PI / 2;
-          const r = (s % 2 === 0) ? 38 : (22 + (subId * 1.5));
-          pts.push([Math.round(40 + Math.cos(ang) * r), Math.round(40 + Math.sin(ang) * r)]);
+        // 100 alag shapes + 10 classic patang
+        const k = i - 1, q = Math.floor(k / 10), n = (k % 10) + 3;
+        const { cos: c, sin: s, abs: A, PI } = Math;
+        const pts = q === 10 ? [[40, 4], [76, 40], [40, 76], [4, 40]] : [];
+        for (let j = 0; q < 10 && j < 120; j++) {
+          const t = j * PI / 60, w = A((t * n / PI) % 2 - 1);
+          const r = [
+            () => c(PI / n) / c(t % (2 * PI / n) - PI / n),
+            () => .35 + .65 * w, () => .65 + .35 * w,
+            () => .75 + .25 * c(n * t), () => .5 + .5 * A(c(n * t / 2)),
+            () => .9 + .1 * c((n + 9) * t), () => .7 + .2 * c(2 * t) + .1 * c(n * t),
+            () => .75 + .25 * s(n * t) * c(t), () => .7 + .3 * c(t) * c(n * t),
+            () => (A(c(t)) ** n + A(s(t)) ** n) ** (-1 / n)
+          ][q]();
+          pts.push([40 + 34 * r * s(t), 40 - 34 * r * c(t)]);
         }
 
         list.push({
@@ -111,7 +119,7 @@
             id: i,
             name: `Spool Reel #${i}`,
             price: 3000 + (i * 75),
-            color: c,
+            color: `hsl(${(i * 49) % 360},80%,55%)`,
             isBranded: false
           });
         }

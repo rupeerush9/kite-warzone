@@ -59,6 +59,7 @@ class KiteEngine {
       flutterPhase: 0,
       tension: 0.5,
       tail: [{x:0,y:0},{x:0,y:0},{x:0,y:0},{x:0,y:0},{x:0,y:0}],
+      hp: 100,
       cut: false,
       cutFallVx: 0,
       cutFallVy: 0,
@@ -178,6 +179,10 @@ class KiteEngine {
 
     k.x += k.vx * dt;
     k.y += k.vy * dt;
+    if (ctrl.joy.active) {
+      k.x += ctrl.joy.x * this.W * 0.3 * dt;
+      k.y += ctrl.joy.y * this.H * 0.45 * dt;
+    }
 
     k.flutterPhase += dt * (k.tension * 45 + 15);
 
@@ -283,19 +288,29 @@ class KiteEngine {
         });
       }
 
-      const playerAdvantage = (this.player.tension > 0.7 ? 1.8 : 0.6) * (Math.random() * 0.03);
-      if (playerAdvantage > 0.038) {
-        this.enemy.cut = true;
-        this.enemy.cutFallVx = (Math.random() - 0.5) * 120 + 40;
-        this.enemy.cutFallVy = -60;
-        if (this.sound) {
-          this.sound.playCutSound();
-          this.sound.playKaiPoChe();
-        }
-        if (window.GameData) window.GameData.addCoins(150);
-        this.showCutBanner("KAI PO CHE! WOH KATA!");
-      }
+      const c = window.InputControls || {};
+      const bonus = 1 + ((window.GameData && window.GameData.equippedReel) || 1) * 0.01;
+      this.enemy.hp -= (c.kheencha ? 45 : c.dheel ? 28 : 12) * bonus * dt;
+      this.player.hp -= (c.kheencha ? 14 : c.dheel ? 10 : 24) * dt;
+      if (this.enemy.hp <= 0) this.cutKite(this.enemy, 'KAI PO CHE! WOH KATA!');
+      else if (this.player.hp <= 0) this.cutKite(this.player, 'PATANG KAT GAYI!');
     }
+  }
+
+  cutKite(k, text) {
+    k.cut = true;
+    k.cutFallVx = k.isPlayer ? -40 : 60;
+    k.cutFallVy = -60;
+    if (this.sound) this.sound.playCutSound();
+    if (!k.isPlayer) {
+      if (this.sound) this.sound.playKaiPoChe();
+      if (window.GameData) window.GameData.addCoins(150);
+    }
+    this.showCutBanner(text);
+    setTimeout(() => {
+      if (k.isPlayer) this.player = this.createKite(true);
+      else this.enemy = this.createKite(false);
+    }, 3000);
   }
 
   showCutBanner(text) {
@@ -305,14 +320,11 @@ class KiteEngine {
     banner.classList.add('visible');
     setTimeout(() => {
       banner.classList.remove('visible');
-      if (this.enemy.cut) {
-        setTimeout(() => { this.enemy = this.createKite(false); }, 1800);
-      }
     }, 2500);
   }
 
   calculateScale(distMeters) {
-    return 360 / (280 + distMeters * 0.75);
+    return Math.max(0.12, (this.H / 400) * 360 / (150 + distMeters * 1.2));
   }
 
   updateTelemetry() {
@@ -348,7 +360,10 @@ class KiteEngine {
 
     if (this.arEnabled && this.video && this.video.readyState >= 2) {
       try {
-        this.ctx.drawImage(this.video, 0, 0, this.W, this.H);
+        const v = this.video;
+        const s = Math.max(this.W / v.videoWidth, this.H / v.videoHeight);
+        const vw = v.videoWidth * s, vh = v.videoHeight * s;
+        this.ctx.drawImage(v, (this.W - vw) / 2, (this.H - vh) / 2, vw, vh);
       } catch (err) {
         this.renderVirtualSky();
       }
@@ -440,7 +455,7 @@ class KiteEngine {
 
     if (k.isPlayer) {
       const eqKite = (window.GameData && window.GameData.getEquippedKite) ? window.GameData.getEquippedKite() : null;
-      this.drawKiteGraphics(eqKite ? eqKite.svgPoints : null, '#ffd700', '#ff2222');
+      this.drawKiteGraphics(eqKite ? eqKite.svgPoints : null, eqKite ? eqKite.color1 : '#ffd700', eqKite ? eqKite.color2 : '#ff2222');
     } else {
       this.drawKiteGraphics(null, '#00e5ff', '#9c27b0');
     }

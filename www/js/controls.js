@@ -82,6 +82,7 @@
 
     // Dheel Buttons
     if (btnDheel) {
+      btnDheel.addEventListener('touchcancel', () => { InputControls.dheel = false; });
       btnDheel.addEventListener('touchstart', (e) => { e.preventDefault(); InputControls.dheel = true; });
       btnDheel.addEventListener('touchend', (e) => { e.preventDefault(); InputControls.dheel = false; });
       btnDheel.addEventListener('mousedown', () => { InputControls.dheel = true; });
@@ -90,6 +91,7 @@
 
     // Kheencha Buttons
     if (btnKheencha) {
+      btnKheencha.addEventListener('touchcancel', () => { InputControls.kheencha = false; });
       btnKheencha.addEventListener('touchstart', (e) => { e.preventDefault(); InputControls.kheencha = true; });
       btnKheencha.addEventListener('touchend', (e) => { e.preventDefault(); InputControls.kheencha = false; });
       btnKheencha.addEventListener('mousedown', () => { InputControls.kheencha = true; });
