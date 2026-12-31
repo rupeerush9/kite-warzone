@@ -1,8 +1,15 @@
-/* Kite Warzone - Supabase Cloud Sync & Remote Admin Engine */
+/* Kite Warzone - Safe Supabase Client (Zero Crash Guarantee) */
 (function() {
-  // Aapke Live Supabase Credentials Linked:
   const SUPABASE_URL = 'https://ejwjsvqnrdxxdgyjlkkk.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_Jg02JwguhiGjdPZNGMeqDQ_ECo328R1';
+
+  // Safe fetch with universal timeout (Compatible with all Android phones)
+  function safeFetch(url, options = {}, timeoutMs = 3500) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    return fetch(url, { ...options, signal: controller.signal })
+      .finally(() => clearTimeout(timer));
+  }
 
   class SupabaseSyncEngine {
     constructor() {
@@ -14,55 +21,62 @@
         'Prefer': 'return=representation'
       };
 
-      // Online aane par automatically cloud sync karega
       window.addEventListener('online', () => this.sync());
     }
 
     getOrCreateDeviceId() {
-      let id = localStorage.getItem('kw_device_id');
-      if (!id) {
-        id = 'KW_' + Math.random().toString(36).substr(2, 9) + Date.now().toString(36);
-        localStorage.setItem('kw_device_id', id);
+      try {
+        let id = localStorage.getItem('kw_device_id');
+        if (!id) {
+          id = 'KW_' + Math.random().toString(36).substr(2, 9) + Date.now().toString(36);
+          localStorage.setItem('kw_device_id', id);
+        }
+        return id;
+      } catch (e) {
+        return 'KW_LOCAL_PLAYER';
       }
-      return id;
     }
 
     async init() {
-      await this.fetchRemoteConfig();
-      await this.sync();
+      // Runs smoothly in background without ever freezing the main UI
+      try {
+        await this.fetchRemoteConfig();
+        await this.sync();
+      } catch (err) {
+        console.warn('Running safely in offline mode');
+      }
     }
 
-    // 1. Remote Admin Config (Maintenance Mode & Live Marquee Notice)
+    // 1. Remote Admin Config (Maintenance & Marquee)
     async fetchRemoteConfig() {
       try {
         const url = `${SUPABASE_URL}/rest/v1/game_config?id=eq.1&select=*`;
-        const res = await fetch(url, { headers: this.headers, signal: AbortSignal.timeout(4000) });
+        const res = await safeFetch(url, { headers: this.headers });
         const data = await res.json();
 
         if (Array.isArray(data) && data.length > 0) {
-          const cfg = data[0];
-          this.applyConfig(cfg);
+          this.applyConfig(data[0]);
         }
       } catch (e) {
-        console.warn('Backend connection offline, running smoothly with local storage.');
+        // Safe offline
       }
     }
 
     applyConfig(cfg) {
-      // Maintenance Lock Screen
+      // Maintenance Mode
       const maintModal = document.getElementById('maintenance-overlay');
       const maintMsg = document.getElementById('maintenance-msg');
-      if (cfg.maintenance) {
+      if (cfg && cfg.maintenance) {
         if (maintModal) maintModal.style.display = 'flex';
         if (maintMsg && cfg.maintenance_msg) maintMsg.innerText = cfg.maintenance_msg;
       } else {
         if (maintModal) maintModal.style.display = 'none';
       }
 
-      // Live Top Announcement Marquee
+      // Marquee Announcement
       const banner = document.getElementById('live-announcement-bar');
       const bannerText = document.getElementById('announcement-ticker-text');
-      if (cfg.announcement && cfg.announcement.trim() !== '') {
+      if (cfg && cfg.announcement && cfg.announcement.trim() !== '') {
         if (banner) banner.style.display = 'block';
         if (bannerText) bannerText.innerText = cfg.announcement;
       } else {
@@ -70,7 +84,7 @@
       }
     }
 
-    // 2. Player Cloud Sync (Coin Sync, Ban Check & Equipment Save)
+    // 2. Player Cloud Sync
     async sync() {
       const localCoins = window.GameData ? window.GameData.getCoins() : 2500;
       const equippedKite = Number(localStorage.getItem('kw_equipped_kite')) || 1;
@@ -86,18 +100,17 @@
           last_seen: new Date().toISOString()
         }];
 
-        const res = await fetch(url, {
+        const res = await safeFetch(url, {
           method: 'POST',
           headers: { ...this.headers, 'Prefer': 'resolution=merge-duplicates,return=representation' },
-          body: JSON.stringify(body),
-          signal: AbortSignal.timeout(4500)
+          body: JSON.stringify(body)
         });
 
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
           const player = data[0];
 
-          // Ban System: Agar admin ne ban kiya ho to screen lock hogi
+          // Ban check
           if (player.is_banned) {
             document.body.innerHTML = `
               <div style="display:flex;height:100vh;flex-direction:column;align-items:center;justify-content:center;background:#0b0a12;color:#ff1744;text-align:center;padding:24px;">
@@ -107,24 +120,22 @@
             return;
           }
 
-          // Admin Coin Sync: Agar aapne Supabase table me coins badhaye to game me turant update ho
-          if (player.coins !== undefined && window.GameData) {
-            if (player.coins !== localCoins) {
-              window.GameData.setCoins(player.coins);
-            }
+          // Admin coin sync
+          if (player.coins !== undefined && window.GameData && player.coins !== localCoins) {
+            window.GameData.setCoins(player.coins);
           }
         }
       } catch (e) {
-        // Safe offline silent catch (game never crashes)
+        // Safe offline
       }
     }
 
-    // 3. Report Kite Cut Event (Auto Coin & Cut Count Sync)
+    // 3. Report Cut
     async reportCut() {
       const localCoins = window.GameData ? window.GameData.getCoins() : 2500;
       try {
         const url = `${SUPABASE_URL}/rest/v1/players?device_id=eq.${this.deviceId}`;
-        await fetch(url, {
+        await safeFetch(url, {
           method: 'PATCH',
           headers: this.headers,
           body: JSON.stringify({
@@ -133,13 +144,13 @@
           })
         });
       } catch (e) {
-        // Safe offline silent catch
+        // Safe offline
       }
     }
   }
 
   window.CloudSync = new SupabaseSyncEngine();
-  window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
     window.CloudSync.init();
-  });
+  }, 100);
 })();
