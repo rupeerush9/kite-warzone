@@ -1,4 +1,4 @@
-// www/js/data.js - Complete 100 Kites & 100 Manjas Database
+// www/js/data.js - 110 Mathematical Kites & 100 Real Dor Reels Database
 class GameData {
   constructor() {
     this.coins = parseInt(localStorage.getItem('kw_coins') || '2500', 10);
@@ -7,7 +7,7 @@ class GameData {
     this.ownedKites = JSON.parse(localStorage.getItem('kw_owned_kites') || '[1]');
     this.ownedManjas = JSON.parse(localStorage.getItem('kw_owned_manjas') || '[1]');
 
-    this.kites = this.generate100Kites();
+    this.kites = this.generate110Kites();
     this.manjas = this.generate100Manjas();
   }
 
@@ -19,30 +19,77 @@ class GameData {
     localStorage.setItem('kw_owned_manjas', JSON.stringify(this.ownedManjas));
   }
 
-  generate100Kites() {
-    const list = [];
-    const shapes = ['Guddi', 'Tukkal', 'Cheel', 'Fighter', 'Pari', 'Panchkoni', 'Dragon', 'Rocket', 'Sultan', 'Tsunami'];
-    const colors = [
-      ['#ff3300', '#ffaa00'], ['#0072ff', '#00c6ff'], ['#00c853', '#b2ff59'],
-      ['#d500f9', '#ff4081'], ['#ffd600', '#ff6d00'], ['#212121', '#ff1744'],
-      ['#00e5ff', '#1de9b6'], ['#ff1744', '#f50057'], ['#7c4dff', '#651fff'], ['#ff9100', '#ffd600']
-    ];
+  // User's Procedural Shape Generator for Kites (0 to 99 + 100-109 simple)
+  getKiteShape(k) {
+    const pts = [], g = Math.floor(k / 10), n = (k % 10) + 3;
+    for (let i = 0; i < 120; i++) {
+      const t = (i * Math.PI) / 60;
+      const saw = Math.abs(((t * n) / Math.PI) % 2 - 1);
+      const r = [
+        Math.cos(Math.PI / n) / Math.cos((t % ((2 * Math.PI) / n)) - Math.PI / n), // bahubhuj
+        0.35 + 0.65 * saw,                                                          // tez taare
+        0.65 + 0.35 * saw,                                                          // mote taare
+        0.75 + 0.25 * Math.cos(n * t),                                              // phool
+        0.5 + 0.5 * Math.abs(Math.cos((n * t) / 2)),                                // pankhudi
+        0.9 + 0.1 * Math.cos((n + 9) * t),                                          // jhalar
+        0.7 + 0.2 * Math.cos(2 * t) + 0.1 * Math.cos(n * t),                        // lambi
+        0.75 + 0.25 * Math.sin(n * t) * Math.cos(t),                               // tedhi
+        0.7 + 0.3 * Math.cos(t) * Math.cos(n * t),                                 // pankh
+        Math.pow(Math.abs(Math.cos(t)) ** n + Math.abs(Math.sin(t)) ** n, -1 / n)  // gol-chaukor
+      ][g] || (0.7 + 0.3 * saw);
+      pts.push([50 + 42 * r * Math.sin(t), 48 - 42 * r * Math.cos(t)]);
+    }
+    return pts;
+  }
 
-    for (let i = 1; i <= 100; i++) {
-      const tier = Math.ceil(i / 10);
-      const shape = shapes[(i - 1) % shapes.length];
-      const colorPair = colors[(i - 1) % colors.length];
-      const price = i === 1 ? 0 : (i * 180 + (tier * 350));
+  generate110Kites() {
+    const C = ['#e63946', '#ffbe0b', '#fb5607', '#ff006e', '#8338ec', '#1d3557', '#06a77d', '#ffffff', '#111111', '#00b4d8'];
+    const groupNames = ['Bahubhuj', 'Tez Taare', 'Mote Taare', 'Phool', 'Pankhudi', 'Jhalar', 'Lambi Guddi', 'Tedhi Fighter', 'Pankh Rocket', 'Gol Chaukor', 'Classic Sultan'];
+    const list = [];
+
+    for (let k = 0; k < 110; k++) {
+      const simple = k >= 100;
+      const a = C[simple ? k - 100 : k % 10];
+      const b = C[(k + 1 + Math.floor(k / 10) % 8) % 10];
+      const c = C[(k + 5) % 10];
+      const p = simple ? [[50, 6], [92, 48], [50, 92], [8, 48]] : this.getKiteShape(k);
+      const s = p.map(q => q.join(',')).join(' ');
+
+      const design = simple ? '' : [
+        `<rect x="50" width="50" height="100" fill="${b}"/>`,
+        `<rect y="48" width="100" height="52" fill="${b}"/>`,
+        `<circle cx="50" cy="48" r="22" fill="${b}"/><circle cx="50" cy="48" r="10" fill="${c}"/>`,
+        `<path d="M0 25H100M0 48H100M0 71H100" stroke="${b}" stroke-width="10"/>`,
+        `<path d="M25 0V100M50 0V100M75 0V100" stroke="${b}" stroke-width="10"/>`,
+        `<path d="M0 0L100 100M100 0L0 100" stroke="${b}" stroke-width="16"/>`,
+        `<polygon points="50,20 75,48 50,76 25,48" fill="${b}"/>`
+      ][(k + Math.floor(k / 10)) % 7];
+
+      // Procedural SVG Kite
+      const svg = `<svg viewBox="0 0 100 130">
+        <clipPath id="ck_${k}"><polygon points="${s}"/></clipPath>
+        <g clip-path="url(#ck_${k})"><rect width="100" height="100" fill="${a}"/>${design}</g>
+        <polygon points="${s}" fill="none" stroke="#333" stroke-width="1"/>
+        <path d="M50 ${p[0][1]}V${simple ? 92 : 80}M15 48Q50 12 85 48" fill="none" stroke="#6b4423" stroke-width="1.8"/>
+        <polygon points="50,${simple ? 90 : 78} 40,104 60,104" fill="${b}"/>
+        <path d="M50 104q-8 7 0 13t0 13" fill="none" stroke="#fff" stroke-width="1.2"/>
+      </svg>`;
+
+      const tier = Math.ceil((k + 1) / 11);
+      const groupName = groupNames[Math.floor(k / 10)] || 'Special Edition';
+      const price = k === 0 ? 0 : (k * 120 + (tier * 280));
 
       list.push({
-        id: i,
-        name: `Tier ${tier} - ${shape} #${i}`,
+        id: k + 1,
+        index: k,
+        name: `${groupName} #${k + 1}`,
         tier: tier,
-        shape: shape,
-        primaryColor: colorPair[0],
-        secondaryColor: colorPair[1],
-        speed: (1.0 + (i * 0.025)).toFixed(2),
-        lift: (1.0 + (i * 0.018)).toFixed(2),
+        primaryColor: a,
+        secondaryColor: b,
+        points: p,
+        svg: svg,
+        speed: (1.0 + (k * 0.022)).toFixed(2),
+        lift: (1.0 + (k * 0.016)).toFixed(2),
         price: price
       });
     }
@@ -50,23 +97,39 @@ class GameData {
   }
 
   generate100Manjas() {
-    const list = [];
-    const types = ['Bareilly Sadi', 'Panda 9-Cord', 'Vardhman Glass', 'Cotton Special', 'Titanium Mono', 'Diamond Super', 'Cyber Carbon', 'Dragon Fire', 'Ghost Sharp', 'Emperor 12-Cord'];
-    const reelColors = ['#ff1744', '#00e676', '#2979ff', '#ffea00', '#d500f9', '#ff9100', '#00e5ff', '#f50057', '#ffffff', '#212121'];
+    const real = [
+      ['Panda No.5', 'Vardhman'],
+      ['Panda 8', 'Vardhman'],
+      ['Super Sankal 8', 'Coats'],
+      ['Panda Titanium', 'Panda'],
+      ['Panda Gold', 'Vardhman'],
+      ['Genda', 'Coats'],
+      ['Chain 24 Carat', 'Coats']
+    ];
 
-    for (let i = 1; i <= 100; i++) {
-      const tier = Math.ceil(i / 10);
-      const type = types[(i - 1) % types.length];
-      const color = reelColors[(i - 1) % reelColors.length];
-      const price = i === 1 ? 0 : (i * 150 + (tier * 300));
+    const list = [];
+
+    for (let i = 0; i < 100; i++) {
+      const col = `hsl(${(i * 49) % 360},${i % 2 ? 65 : 85}%,${40 + (i % 3) * 10}%)`;
+      const r = real[i];
+      const threadColor = r ? '#f4f1e8' : col;
+      const capColor = r ? col : '#6b4423';
+      const name = r ? `${r[0]}` : `Dor Reel #${i + 1}`;
+      const subtitle = r ? `${r[1]}` : `Special Manja`;
+      const tier = Math.ceil((i + 1) / 10);
+      const price = i === 0 ? 0 : (i * 140 + (tier * 250));
 
       list.push({
-        id: i,
-        name: `${type} #${i}`,
-        tier: tier,
-        color: color,
-        sharpness: (1.0 + (i * 0.06)).toFixed(2),
-        durability: (1.0 + (i * 0.035)).toFixed(2),
+        id: i + 1,
+        index: i,
+        name: name,
+        subtitle: subtitle,
+        isRealCotton: !!r,
+        threadColor: threadColor,
+        capColor: capColor,
+        gradient: `repeating-linear-gradient(${175 + (i % 5) * 3}deg, ${threadColor} 0 ${3 + (i % 4)}px, #888 ${3 + (i % 4)}px ${4 + (i % 4)}px)`,
+        sharpness: (1.0 + ((i + 1) * 0.06)).toFixed(2),
+        durability: (1.0 + ((i + 1) * 0.035)).toFixed(2),
         price: price
       });
     }
