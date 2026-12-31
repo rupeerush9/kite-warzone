@@ -1,18 +1,20 @@
-/* Kite Warzone - Client Cloud Sync & Remote Admin Hook */
+/* Kite Warzone - Supabase Cloud Sync & Remote Admin Engine */
 (function() {
-  // Aapka server URL (Yahan apna backend server address likhein)
-  // Local testing ke liye: 'http://localhost:3000'
-  // Live server ke liye: 'https://your-kite-warzone-server.onrender.com'
-  window.WARZONE_API_URL = localStorage.getItem('kw_api_url') || 'http://localhost:3000';
+  // YAHAN APNA SUPABASE DETAILS PASTE KAREIN:
+  const SUPABASE_URL = 'https://YOUR_PROJECT_REF.supabase.co'; // <-- Apna Project URL
+  const SUPABASE_KEY = 'YOUR_ANON_PUBLIC_KEY';              // <-- Apni anon public key
 
-  class CloudSyncEngine {
+  class SupabaseSyncEngine {
     constructor() {
       this.deviceId = this.getOrCreateDeviceId();
-      this.remoteConfig = null;
-      this.isOnline = navigator.onLine;
+      this.headers = {
+        'apikey': SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=representation'
+      };
 
-      window.addEventListener('online', () => { this.isOnline = true; this.sync(); });
-      window.addEventListener('offline', () => { this.isOnline = false; });
+      window.addEventListener('online', () => this.sync());
     }
 
     getOrCreateDeviceId() {
@@ -29,31 +31,34 @@
       await this.sync();
     }
 
+    // 1. Fetch Remote Maintenance & Marquee Announcement
     async fetchRemoteConfig() {
       try {
-        const res = await fetch(`${window.WARZONE_API_URL}/api/config`, { method: 'GET', signal: AbortSignal.timeout(3500) });
+        const url = `${SUPABASE_URL}/rest/v1/game_config?id=eq.1&select=*`;
+        const res = await fetch(url, { headers: this.headers, signal: AbortSignal.timeout(3500) });
         const data = await res.json();
-        if (data.success && data.config) {
-          this.remoteConfig = data.config;
-          this.applyRemoteConfig(data.config);
+
+        if (Array.isArray(data) && data.length > 0) {
+          const cfg = data[0];
+          this.applyConfig(cfg);
         }
       } catch (e) {
-        console.warn('Backend server not reachable, running smoothly in offline mode.');
+        console.warn('Running in safe offline mode');
       }
     }
 
-    applyRemoteConfig(cfg) {
-      // 1. Maintenance check
+    applyConfig(cfg) {
+      // Maintenance Mode
       const maintModal = document.getElementById('maintenance-overlay');
       const maintMsg = document.getElementById('maintenance-msg');
       if (cfg.maintenance) {
         if (maintModal) maintModal.style.display = 'flex';
-        if (maintMsg && cfg.maintenanceMsg) maintMsg.innerText = cfg.maintenanceMsg;
+        if (maintMsg && cfg.maintenance_msg) maintMsg.innerText = cfg.maintenance_msg;
       } else {
         if (maintModal) maintModal.style.display = 'none';
       }
 
-      // 2. Marquee Announcement check
+      // Marquee Announcement
       const banner = document.getElementById('live-announcement-bar');
       const bannerText = document.getElementById('announcement-ticker-text');
       if (cfg.announcement && cfg.announcement.trim() !== '') {
@@ -64,62 +69,76 @@
       }
     }
 
+    // 2. Player Cloud Sync (Sync Coins, Check Ban)
     async sync() {
       const localCoins = window.GameData ? window.GameData.getCoins() : 2500;
-      const equippedKite = localStorage.getItem('kw_equipped_kite') || 1;
-      const equippedReel = localStorage.getItem('kw_equipped_reel') || 1;
+      const equippedKite = Number(localStorage.getItem('kw_equipped_kite')) || 1;
+      const equippedReel = Number(localStorage.getItem('kw_equipped_reel')) || 1;
 
       try {
-        const res = await fetch(`${window.WARZONE_API_URL}/api/player/sync`, {
+        // Upsert player into Supabase
+        const url = `${SUPABASE_URL}/rest/v1/players`;
+        const body = [{
+          device_id: this.deviceId,
+          coins: localCoins,
+          equipped_kite: equippedKite,
+          equipped_reel: equippedReel,
+          last_seen: new Date().toISOString()
+        }];
+
+        const res = await fetch(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            deviceId: this.deviceId,
-            coins: localCoins,
-            equippedKite,
-            equippedReel
-          }),
+          headers: { ...this.headers, 'Prefer': 'resolution=merge-duplicates,return=representation' },
+          body: JSON.stringify(body),
           signal: AbortSignal.timeout(4000)
         });
 
-        if (res.status === 403) {
-          alert('🚫 YOUR DEVICE HAS BEEN BANNED BY THE ADMIN.');
-          document.body.innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;background:#000;color:#ff3b30;font-size:1.8rem;font-weight:bold;text-align:center;padding:20px;">ACCESS DENIED<br><span style="font-size:1rem;color:#fff;">Your device is banned from Kite Warzone.</span></div>';
-          return;
-        }
-
         const data = await res.json();
-        if (data.success && data.player) {
-          // If admin modified coins from dashboard, sync to client
-          if (data.player.coins !== undefined && window.GameData) {
-            window.GameData.setCoins(data.player.coins);
+        if (Array.isArray(data) && data.length > 0) {
+          const player = data[0];
+
+          // Check if Admin Banned this Device
+          if (player.is_banned) {
+            document.body.innerHTML = `
+              <div style="display:flex;height:100vh;flex-direction:column;align-items:center;justify-content:center;background:#0b0a12;color:#ff1744;text-align:center;padding:24px;">
+                <h1 style="font-size:2rem;margin-bottom:12px;">🚫 ACCESS RESTRICTED</h1>
+                <p style="color:#fff;font-size:1.1rem;">Your device has been banned from Kite Warzone by the Admin.</p>
+              </div>`;
+            return;
+          }
+
+          // If Admin edited coins in Supabase Table Editor, update game balance
+          if (player.coins !== undefined && window.GameData) {
+            if (player.coins !== localCoins) {
+              window.GameData.setCoins(player.coins);
+            }
           }
         }
       } catch (e) {
-        // Safe offline silent catch
+        // Offline safe
       }
     }
 
+    // 3. Report Kite Cut
     async reportCut() {
+      const localCoins = window.GameData ? window.GameData.getCoins() : 2500;
       try {
-        const res = await fetch(`${window.WARZONE_API_URL}/api/player/report-cut`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ deviceId: this.deviceId }),
-          signal: AbortSignal.timeout(3000)
+        const url = `${SUPABASE_URL}/rest/v1/players?device_id=eq.${this.deviceId}`;
+        await fetch(url, {
+          method: 'PATCH',
+          headers: this.headers,
+          body: JSON.stringify({
+            coins: localCoins,
+            last_seen: new Date().toISOString()
+          })
         });
-        const data = await res.json();
-        if (data.success && data.newBalance !== null && window.GameData) {
-          window.GameData.setCoins(data.newBalance);
-        }
       } catch (e) {
-        // Offline cut: add default coins
-        if (window.GameData) window.GameData.addCoins(150);
+        // Offline safe
       }
     }
   }
 
-  window.CloudSync = new CloudSyncEngine();
+  window.CloudSync = new SupabaseSyncEngine();
   window.addEventListener('DOMContentLoaded', () => {
     window.CloudSync.init();
   });
