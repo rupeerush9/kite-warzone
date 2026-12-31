@@ -46,7 +46,7 @@
       display: flex;
     }
 
-    /* LIVE CLOUD ANNOUNCEMENT MARQUEE */
+    /* LIVE ANNOUNCEMENT MARQUEE */
     #live-announcement-bar {
       position: absolute;
       top: 0;
@@ -519,7 +519,6 @@
       border: 1px dashed #00e5ff;
     }
 
-    /* Video off-screen */
     #camera-video {
       position: fixed;
       top: -9999px;
@@ -533,12 +532,12 @@
 </head>
 <body>
 
-  <!-- LIVE ANNOUNCEMENT MARQUEE -->
+  <!-- LIVE MARQUEE -->
   <div id="live-announcement-bar">
     <div class="marquee-inner" id="announcement-ticker-text">🪁 Welcome to Kite Warzone! Kai Po Che!</div>
   </div>
 
-  <!-- MAINTENANCE LOCK OVERLAY -->
+  <!-- MAINTENANCE OVERLAY -->
   <div id="maintenance-overlay">
     <div class="maint-box">
       <h2 style="color:#ffd700; margin-bottom:12px;">🛠️ SERVER MAINTENANCE</h2>
@@ -546,10 +545,7 @@
     </div>
   </div>
 
-  <!-- Hidden off-screen rear camera stream -->
   <video id="camera-video" playsinline muted autoplay></video>
-
-  <!-- 60 FPS Canvas -->
   <canvas id="game-canvas"></canvas>
 
   <!-- START SCREEN -->
@@ -572,10 +568,9 @@
       <div class="game-subtitle">ULTIMATE AR FIGHTER</div>
     </div>
     <div class="menu-btn-group">
-      <!-- Direct bulletproof onclick handlers -->
-      <button id="btn-start-battle" class="menu-btn btn-battle" onclick="startGame()">⚔️ QUICK BATTLE</button>
-      <button id="btn-open-multi" class="menu-btn btn-multi" onclick="openMultiplayer()">🌐 MULTIPLAYER</button>
-      <button id="btn-open-shop" class="menu-btn btn-shop" onclick="openShop()">🛍️ PATANG SHOP</button>
+      <button id="btn-start-battle" class="menu-btn btn-battle" onclick="window.GameActions.startGame()">⚔️ QUICK BATTLE</button>
+      <button id="btn-open-multi" class="menu-btn btn-multi" onclick="window.GameActions.openMultiplayer()">🌐 MULTIPLAYER</button>
+      <button id="btn-open-shop" class="menu-btn btn-shop" onclick="window.GameActions.openShop()">🛍️ PATANG SHOP</button>
     </div>
   </div>
 
@@ -583,8 +578,8 @@
   <div id="hud-container" style="display: none;">
     <div class="hud-top">
       <div class="hud-left">
-        <button id="btn-exit-game" class="hud-btn" onclick="exitGame()">◀ EXIT</button>
-        <button id="btn-toggle-sky" class="hud-btn" onclick="toggleAR()">📸 AR SKY: ON</button>
+        <button id="btn-exit-game" class="hud-btn" onclick="window.GameActions.exitGame()">◀ EXIT</button>
+        <button id="btn-toggle-sky" class="hud-btn" onclick="window.GameActions.toggleAR()">📸 AR SKY: ON</button>
       </div>
 
       <div class="telemetry-cluster">
@@ -640,12 +635,12 @@
       <div class="modal-title">🛍️ PATANG & CHARKHI BAZAAR</div>
       <div style="display:flex; gap:12px; align-items:center;">
         <div class="coin-badge">💰 <span id="shop-coins">2500</span></div>
-        <button id="btn-close-shop" class="btn-back" onclick="closeShop()">◀ BACK</button>
+        <button id="btn-close-shop" class="btn-back" onclick="window.GameActions.closeShop()">◀ BACK</button>
       </div>
     </div>
     <div class="shop-tabs">
-      <button id="tab-kites" class="shop-tab-btn active">🪁 110 KITES</button>
-      <button id="tab-reels" class="shop-tab-btn">🧵 100 DOR REELS</button>
+      <button id="tab-kites" class="shop-tab-btn active" onclick="window.ShopUI.render('kites')">🪁 110 KITES</button>
+      <button id="tab-reels" class="shop-tab-btn" onclick="window.ShopUI.render('reels')">🧵 100 DOR REELS</button>
     </div>
     <div id="shop-items-container" class="shop-grid"></div>
   </div>
@@ -654,97 +649,87 @@
   <div id="screen-multi" class="screen modal-backdrop">
     <div class="modal-header">
       <div class="modal-title">🌐 MULTIPLAYER PECHA ROOM</div>
-      <button id="btn-close-multi" class="btn-back" onclick="closeMultiplayer()">◀ BACK</button>
+      <button id="btn-close-multi" class="btn-back" onclick="window.GameActions.closeMultiplayer()">◀ BACK</button>
     </div>
     <div class="multi-box">
       <div style="font-size:0.9rem; color:#ffd700;">YOUR WARZONE ROOM CODE:</div>
       <div id="room-code-display" class="room-code-display">WAR-4921</div>
-      <button id="btn-copy-code" class="hud-btn" style="border-color:#00e5ff; color:#00e5ff;" onclick="copyRoomCode()">📋 COPY CODE</button>
+      <button id="btn-copy-code" class="hud-btn" style="border-color:#00e5ff; color:#00e5ff;" onclick="window.GameActions.copyRoomCode()">📋 COPY CODE</button>
       <div style="width:100%; border-top:1px solid rgba(255,255,255,0.2); margin:8px 0;"></div>
       <input id="input-join-code" type="text" placeholder="ENTER FRIEND'S CODE" style="width:100%; padding:10px; border-radius:10px; border:1px solid #ffd700; background:rgba(0,0,0,0.5); color:#fff; text-align:center; font-weight:bold;" />
-      <button id="btn-join-room" class="menu-btn btn-battle" style="width:100%; justify-content:center; padding:10px;" onclick="startGame()">⚡ JOIN PECHA</button>
+      <button id="btn-join-room" class="menu-btn btn-battle" style="width:100%; justify-content:center; padding:10px;" onclick="window.GameActions.startGame()">⚡ JOIN PECHA</button>
     </div>
   </div>
 
-  <!-- Scripts -->
+  <!-- Core Scripts In Safe Order -->
   <script src="js/data.js"></script>
-  <script src="js/api.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/controls.js"></script>
   <script src="js/shop.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/api.js"></script>
 
+  <!-- Master UI Controller -->
   <script>
-    let gameInstance = null;
+    let globalGame = null;
 
-    // Direct Instant Handlers (Never blocked by DOM event failures)
-    function ensureGameInstance() {
-      if (!gameInstance) {
-        const canvas = document.getElementById('game-canvas');
-        const video = document.getElementById('camera-video');
-        if (window.KiteEngine) {
-          gameInstance = new window.KiteEngine(canvas, video);
+    window.GameActions = {
+      initEngine: function() {
+        if (!globalGame && window.KiteEngine) {
+          const canvas = document.getElementById('game-canvas');
+          const video = document.getElementById('camera-video');
+          globalGame = new window.KiteEngine(canvas, video);
         }
+      },
+      startGame: function() {
+        this.initEngine();
+        document.getElementById('screen-start').classList.remove('active');
+        document.getElementById('screen-shop').classList.remove('active');
+        document.getElementById('screen-multi').classList.remove('active');
+        document.getElementById('hud-container').style.display = 'block';
+
+        if (globalGame) globalGame.start();
+        if (window.AudioEngine) {
+          try { window.AudioEngine.init(); } catch (e) {}
+        }
+      },
+      exitGame: function() {
+        if (globalGame) globalGame.stop();
+        document.getElementById('hud-container').style.display = 'none';
+        document.getElementById('screen-start').classList.add('active');
+      },
+      openShop: function() {
+        document.getElementById('screen-start').classList.remove('active');
+        document.getElementById('screen-shop').classList.add('active');
+        if (window.ShopUI) window.ShopUI.render('kites');
+      },
+      closeShop: function() {
+        document.getElementById('screen-shop').classList.remove('active');
+        document.getElementById('screen-start').classList.add('active');
+      },
+      openMultiplayer: function() {
+        document.getElementById('screen-start').classList.remove('active');
+        document.getElementById('screen-multi').classList.add('active');
+      },
+      closeMultiplayer: function() {
+        document.getElementById('screen-multi').classList.remove('active');
+        document.getElementById('screen-start').classList.add('active');
+      },
+      toggleAR: function() {
+        if (!globalGame) return;
+        globalGame.arEnabled = !globalGame.arEnabled;
+        const btn = document.getElementById('btn-toggle-sky');
+        if (btn) btn.innerText = globalGame.arEnabled ? '📸 AR SKY: ON' : '🌅 AR SKY: OFF';
+      },
+      copyRoomCode: function() {
+        const code = document.getElementById('room-code-display').innerText;
+        if (navigator.clipboard) navigator.clipboard.writeText(code);
+        alert('Room code copied: ' + code);
       }
-    }
+    };
 
-    function startGame() {
-      ensureGameInstance();
-      document.getElementById('screen-start').classList.remove('active');
-      document.getElementById('screen-shop').classList.remove('active');
-      document.getElementById('screen-multi').classList.remove('active');
-      document.getElementById('hud-container').style.display = 'block';
-
-      if (gameInstance) gameInstance.start();
-      if (window.AudioEngine) {
-        try { window.AudioEngine.init(); } catch (e) {}
-      }
-    }
-
-    function exitGame() {
-      if (gameInstance) gameInstance.stop();
-      document.getElementById('hud-container').style.display = 'none';
-      document.getElementById('screen-start').classList.add('active');
-    }
-
-    function openShop() {
-      document.getElementById('screen-start').classList.remove('active');
-      document.getElementById('screen-shop').classList.add('active');
-      if (window.ShopUI) window.ShopUI.render('kites');
-    }
-
-    function closeShop() {
-      document.getElementById('screen-shop').classList.remove('active');
-      document.getElementById('screen-start').classList.add('active');
-    }
-
-    function openMultiplayer() {
-      document.getElementById('screen-start').classList.remove('active');
-      document.getElementById('screen-multi').classList.add('active');
-    }
-
-    function closeMultiplayer() {
-      document.getElementById('screen-multi').classList.remove('active');
-      document.getElementById('screen-start').classList.add('active');
-    }
-
-    function toggleAR() {
-      if (!gameInstance) return;
-      gameInstance.arEnabled = !gameInstance.arEnabled;
-      const btn = document.getElementById('btn-toggle-sky');
-      if (btn) btn.innerText = gameInstance.arEnabled ? '📸 AR SKY: ON' : '🌅 AR SKY: OFF';
-    }
-
-    function copyRoomCode() {
-      const code = document.getElementById('room-code-display').innerText;
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(code);
-      }
-      alert('Room code copied: ' + code);
-    }
-
-    // Camera initializer
-    async function initCamera() {
+    // Auto camera start
+    (async function startCamera() {
       const video = document.getElementById('camera-video');
       if (!video || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
       try {
@@ -754,22 +739,15 @@
         });
         video.srcObject = stream;
         video.play().catch(() => {});
-      } catch (e) {
-        console.warn('AR Camera not available, running virtual sunset sky');
+      } catch (err) {
+        console.warn('Camera fallback to sunset sky');
       }
-    }
+    })();
 
-    // Immediate Bootloader
-    function boot() {
-      initCamera();
-      ensureGameInstance();
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', boot);
-    } else {
-      boot();
-    }
+    // Preload
+    window.addEventListener('load', () => {
+      window.GameActions.initEngine();
+    });
   </script>
 </body>
 </html>
