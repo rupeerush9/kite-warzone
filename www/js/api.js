@@ -1,10 +1,9 @@
-/* Kite Warzone - Safe Supabase Client (Zero Crash Guarantee) */
+/* Kite Warzone - Supabase Client Engine (100% Non-Blocking) */
 (function() {
   const SUPABASE_URL = 'https://ejwjsvqnrdxxdgyjlkkk.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_Jg02JwguhiGjdPZNGMeqDQ_ECo328R1';
 
-  // Safe fetch with universal timeout (Compatible with all Android phones)
-  function safeFetch(url, options = {}, timeoutMs = 3500) {
+  function safeFetch(url, options = {}, timeoutMs = 3000) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     return fetch(url, { ...options, signal: controller.signal })
@@ -33,70 +32,57 @@
         }
         return id;
       } catch (e) {
-        return 'KW_LOCAL_PLAYER';
+        return 'KW_LOCAL';
       }
     }
 
     async init() {
-      // Runs smoothly in background without ever freezing the main UI
       try {
         await this.fetchRemoteConfig();
         await this.sync();
-      } catch (err) {
-        console.warn('Running safely in offline mode');
-      }
+      } catch (e) {}
     }
 
-    // 1. Remote Admin Config (Maintenance & Marquee)
     async fetchRemoteConfig() {
       try {
         const url = `${SUPABASE_URL}/rest/v1/game_config?id=eq.1&select=*`;
         const res = await safeFetch(url, { headers: this.headers });
         const data = await res.json();
-
         if (Array.isArray(data) && data.length > 0) {
-          this.applyConfig(data[0]);
+          const cfg = data[0];
+          const maintModal = document.getElementById('maintenance-overlay');
+          const maintMsg = document.getElementById('maintenance-msg');
+          if (cfg.maintenance) {
+            if (maintModal) maintModal.style.display = 'flex';
+            if (maintMsg && cfg.maintenance_msg) maintMsg.innerText = cfg.maintenance_msg;
+          } else {
+            if (maintModal) maintModal.style.display = 'none';
+          }
+
+          const banner = document.getElementById('live-announcement-bar');
+          const bannerText = document.getElementById('announcement-ticker-text');
+          if (cfg.announcement && cfg.announcement.trim() !== '') {
+            if (banner) banner.style.display = 'block';
+            if (bannerText) bannerText.innerText = cfg.announcement;
+          } else {
+            if (banner) banner.style.display = 'none';
+          }
         }
-      } catch (e) {
-        // Safe offline
-      }
+      } catch (e) {}
     }
 
-    applyConfig(cfg) {
-      // Maintenance Mode
-      const maintModal = document.getElementById('maintenance-overlay');
-      const maintMsg = document.getElementById('maintenance-msg');
-      if (cfg && cfg.maintenance) {
-        if (maintModal) maintModal.style.display = 'flex';
-        if (maintMsg && cfg.maintenance_msg) maintMsg.innerText = cfg.maintenance_msg;
-      } else {
-        if (maintModal) maintModal.style.display = 'none';
-      }
-
-      // Marquee Announcement
-      const banner = document.getElementById('live-announcement-bar');
-      const bannerText = document.getElementById('announcement-ticker-text');
-      if (cfg && cfg.announcement && cfg.announcement.trim() !== '') {
-        if (banner) banner.style.display = 'block';
-        if (bannerText) bannerText.innerText = cfg.announcement;
-      } else {
-        if (banner) banner.style.display = 'none';
-      }
-    }
-
-    // 2. Player Cloud Sync
     async sync() {
       const localCoins = window.GameData ? window.GameData.getCoins() : 2500;
-      const equippedKite = Number(localStorage.getItem('kw_equipped_kite')) || 1;
-      const equippedReel = Number(localStorage.getItem('kw_equipped_reel')) || 1;
+      const eqKite = Number(localStorage.getItem('kw_equipped_kite')) || 1;
+      const eqReel = Number(localStorage.getItem('kw_equipped_reel')) || 1;
 
       try {
         const url = `${SUPABASE_URL}/rest/v1/players`;
         const body = [{
           device_id: this.deviceId,
           coins: localCoins,
-          equipped_kite: equippedKite,
-          equipped_reel: equippedReel,
+          equipped_kite: eqKite,
+          equipped_reel: eqReel,
           last_seen: new Date().toISOString()
         }];
 
@@ -109,28 +95,17 @@
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
           const player = data[0];
-
-          // Ban check
           if (player.is_banned) {
-            document.body.innerHTML = `
-              <div style="display:flex;height:100vh;flex-direction:column;align-items:center;justify-content:center;background:#0b0a12;color:#ff1744;text-align:center;padding:24px;">
-                <h1 style="font-size:2.2rem;margin-bottom:12px;font-weight:900;">🚫 ACCESS RESTRICTED</h1>
-                <p style="color:#ffffff;font-size:1.1rem;max-width:400px;line-height:1.5;">Your device has been banned from Kite Warzone by the Admin.</p>
-              </div>`;
+            document.body.innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;background:#000;color:#ff1744;font-size:1.8rem;font-weight:900;">🚫 DEVICE BANNED</div>';
             return;
           }
-
-          // Admin coin sync
           if (player.coins !== undefined && window.GameData && player.coins !== localCoins) {
             window.GameData.setCoins(player.coins);
           }
         }
-      } catch (e) {
-        // Safe offline
-      }
+      } catch (e) {}
     }
 
-    // 3. Report Cut
     async reportCut() {
       const localCoins = window.GameData ? window.GameData.getCoins() : 2500;
       try {
@@ -138,19 +113,12 @@
         await safeFetch(url, {
           method: 'PATCH',
           headers: this.headers,
-          body: JSON.stringify({
-            coins: localCoins,
-            last_seen: new Date().toISOString()
-          })
+          body: JSON.stringify({ coins: localCoins, last_seen: new Date().toISOString() })
         });
-      } catch (e) {
-        // Safe offline
-      }
+      } catch (e) {}
     }
   }
 
   window.CloudSync = new SupabaseSyncEngine();
-  setTimeout(() => {
-    window.CloudSync.init();
-  }, 100);
+  setTimeout(() => { window.CloudSync.init(); }, 100);
 })();
