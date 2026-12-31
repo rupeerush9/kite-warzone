@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kite Warzone - Master Admin Panel</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: #0b0e14; color: #e1e7ec; min-height: 100vh; }
+
+    /* Login Screen */
+    #login-modal {
+      position: fixed; inset: 0; background: rgba(5, 7, 10, 0.95);
+      display: flex; align-items: center; justify-content: center; z-index: 1000;
+    }
+    .login-box {
+      background: #151a23; border: 1px solid #ffd700; border-radius: 16px;
+      padding: 32px; width: 340px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+    }
+    .login-box h2 { color: #ffd700; margin-bottom: 20px; font-weight: 800; }
+    .input-field {
+      width: 100%; padding: 12px; margin-bottom: 14px; background: #0b0e14;
+      border: 1px solid #2a3342; border-radius: 8px; color: #fff; font-size: 0.95rem;
+    }
+    .btn-gold {
+      width: 100%; padding: 12px; background: linear-gradient(135deg, #ffd700, #ff8800);
+      border: none; border-radius: 8px; font-weight: bold; color: #111; cursor: pointer; font-size: 1rem;
+    }
+
+    /* Dashboard Layout */
+    .header {
+      background: #151a23; border-bottom: 1px solid #222b38; padding: 16px 28px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .header h1 { font-size: 1.4rem; color: #ffd700; font-weight: 900; }
+    .main-wrap { max-width: 1200px; margin: auto; padding: 24px 20px; }
+
+    /* Stat Cards */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 28px; }
+    .stat-card {
+      background: #151a23; border: 1px solid #222b38; border-radius: 12px; padding: 20px;
+    }
+    .stat-label { font-size: 0.8rem; color: #8c9ba8; text-transform: uppercase; font-weight: 700; margin-bottom: 6px; }
+    .stat-val { font-size: 1.8rem; font-weight: 900; color: #ffd700; }
+
+    /* Admin Tabs */
+    .tabs { display: flex; gap: 12px; margin-bottom: 20px; }
+    .tab-btn {
+      padding: 10px 20px; background: #151a23; border: 1px solid #222b38; border-radius: 8px;
+      color: #8c9ba8; cursor: pointer; font-weight: bold;
+    }
+    .tab-btn.active { background: #ffd700; color: #000; border-color: #ffd700; }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Config Forms */
+    .card-panel { background: #151a23; border: 1px solid #222b38; border-radius: 12px; padding: 24px; margin-bottom: 24px; }
+    .form-group { margin-bottom: 18px; }
+    .form-label { display: block; font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; color: #cbd5e1; }
+
+    /* Player Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { background: #0f131a; padding: 12px; color: #ffd700; font-size: 0.85rem; }
+    td { padding: 12px; border-bottom: 1px solid #1c2330; font-size: 0.9rem; }
+    .badge-ban { background: #ff2222; color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
+    .badge-ok { background: #00e676; color: #000; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
+    .btn-action { padding: 6px 12px; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+
+  <!-- ADMIN LOGIN MODAL -->
+  <div id="login-modal">
+    <div class="login-box">
+      <h2>👑 WARZONE ADMIN</h2>
+      <input type="text" id="admin-user" class="input-field" placeholder="Admin Username" value="admin" />
+      <input type="password" id="admin-pass" class="input-field" placeholder="Admin Password" value="warzone@2025" />
+      <button id="btn-login" class="btn-gold">LOGIN TO CONTROL</button>
+      <div id="login-err" style="color:#ff3b30; font-size:0.85rem; margin-top:10px; display:none;"></div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD TOP HEADER -->
+  <div class="header">
+    <h1>🪁 KITE WARZONE - CLOUD CONTROLLER</h1>
+    <button id="btn-logout" class="btn-action" style="background:#222b38; color:#fff;">LOGOUT</button>
+  </div>
+
+  <div class="main-wrap">
+
+    <!-- OVERVIEW STATS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Registered Players</div>
+        <div id="stat-players" class="stat-val">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Coins In Economy</div>
+        <div id="stat-coins" class="stat-val">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Kites Cut (Kai Po Che)</div>
+        <div id="stat-cuts" class="stat-val">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Banned Cheaters</div>
+        <div id="stat-banned" class="stat-val" style="color:#ff3b30;">0</div>
+      </div>
+    </div>
+
+    <!-- TABS NAVIGATION -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('tab-config')">⚙️ REMOTE GAME CONFIG</button>
+      <button class="tab-btn" onclick="switchTab('tab-players')">👥 PLAYERS & COINS MANAGER</button>
+    </div>
+
+    <!-- TAB 1: REMOTE CONFIG -->
+    <div id="tab-config" class="tab-pane active">
+      <div class="card-panel">
+        <h3 style="color:#ffd700; margin-bottom:18px;">LIVE GAME BROADCAST & SETTINGS</h3>
+
+        <div class="form-group">
+          <label class="form-label">🚨 Maintenance Mode (Locks all players with warning)</label>
+          <select id="cfg-maintenance" class="input-field" style="width:200px;">
+            <option value="false">OFF (Game Playable)</option>
+            <option value="true">ON (Under Maintenance)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Maintenance Screen Message</label>
+          <input type="text" id="cfg-maint-msg" class="input-field" placeholder="Message to show during maintenance" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">📢 Live Marquee Announcement (Shows across top of mobile app)</label>
+          <input type="text" id="cfg-announcement" class="input-field" placeholder="Live announcement banner text" />
+        </div>
+
+        <div style="display:flex; gap:16px;">
+          <div class="form-group" style="flex:1;">
+            <label class="form-label">💰 Reward Coins Per Cut</label>
+            <input type="number" id="cfg-reward" class="input-field" value="150" />
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label class="form-label">🎁 New Player Starter Coins</label>
+            <input type="number" id="cfg-starter" class="input-field" value="2500" />
+          </div>
+        </div>
+
+        <button id="btn-save-config" class="btn-gold" style="width:auto; padding:12px 32px;">💾 APPLY SETTINGS LIVE</button>
+      </div>
+    </div>
+
+    <!-- TAB 2: PLAYERS TABLE -->
+    <div id="tab-players" class="tab-pane">
+      <div class="card-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <h3 style="color:#ffd700;">PLAYERS DATABASE</h3>
+          <button onclick="fetchPlayers()" class="btn-action" style="background:#ffd700; color:#000;">🔄 REFRESH LIST</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Device ID</th>
+                <th>Player Name</th>
+                <th>Coins Balance</th>
+                <th>Total Cuts</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="player-rows">
+              <tr><td colspan="6" style="text-align:center; padding:20px;">Loading players...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let adminToken = localStorage.getItem('kw_admin_token') || '';
+
+    function switchTab(id) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      event.target.classList.add('active');
+      if (id === 'tab-players') fetchPlayers();
+    }
+
+    async function login() {
+      const u = document.getElementById('admin-user').value;
+      const p = document.getElementById('admin-pass').value;
+      const err = document.getElementById('login-err');
+      err.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: u, password: p })
+        });
+        const data = await res.json();
+        if (data.success) {
+          adminToken = data.token;
+          localStorage.setItem('kw_admin_token', adminToken);
+          document.getElementById('login-modal').style.display = 'none';
+          loadDashboard();
+        } else {
+          err.innerText = data.error || 'Login failed';
+          err.style.display = 'block';
+        }
+      } catch (e) {
+        err.innerText = 'Cannot connect to backend server';
+        err.style.display = 'block';
+      }
+    }
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch('/api/admin/overview', {
+          headers: { 'Authorization': adminToken }
+        });
+        const data = await res.json();
+        if (data.success) {
+          document.getElementById('stat-players').innerText = data.stats.totalPlayers;
+          document.getElementById('stat-coins').innerText = data.stats.totalCoinsEconomy.toLocaleString();
+          document.getElementById('stat-cuts').innerText = data.stats.totalKitesCut;
+          document.getElementById('stat-banned').innerText = data.stats.totalBannedPlayers;
+
+          document.getElementById('cfg-maintenance').value = String(data.config.maintenance);
+          document.getElementById('cfg-maint-msg').value = data.config.maintenanceMsg;
+          document.getElementById('cfg-announcement').value = data.config.announcement;
+          document.getElementById('cfg-reward').value = data.config.rewardPerCut;
+          document.getElementById('cfg-starter').value = data.config.starterCoins;
+        } else {
+          document.getElementById('login-modal').style.display = 'flex';
+        }
+      } catch (e) {
+        document.getElementById('login-modal').style.display = 'flex';
+      }
+    }
+
+    async function saveConfig() {
+      const body = {
+        maintenance: document.getElementById('cfg-maintenance').value === 'true',
+        maintenanceMsg: document.getElementById('cfg-maint-msg').value,
+        announcement: document.getElementById('cfg-announcement').value,
+        rewardPerCut: Number(document.getElementById('cfg-reward').value),
+        starterCoins: Number(document.getElementById('cfg-starter').value)
+      };
+
+      const res = await fetch('/api/admin/config', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': adminToken
+        },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (data.success) alert('✅ Live Settings Updated Successfully!');
+    }
+
+    async function fetchPlayers() {
+      const res = await fetch('/api/admin/players', {
+        headers: { 'Authorization': adminToken }
+      });
+      const data = await res.json();
+      const tbody = document.getElementById('player-rows');
+      tbody.innerHTML = '';
+
+      if (data.players.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:20px;">No players connected yet.</td></tr>';
+        return;
+      }
+
+      data.players.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="font-family:monospace; color:#8c9ba8;">${p.deviceId.slice(0, 16)}...</td>
+          <td><strong>${p.name}</strong></td>
+          <td><span style="color:#ffd700; font-weight:bold;">💰 ${p.coins}</span></td>
+          <td>${p.totalCuts} Cuts</td>
+          <td>${p.isBanned ? '<span class="badge-ban">BANNED</span>' : '<span class="badge-ok">ACTIVE</span>'}</td>
+          <td style="display:flex; gap:8px;">
+            <button onclick="editCoins('${p.deviceId}', ${p.coins})" class="btn-action" style="background:#00e5ff; color:#000;">💰 Edit Coins</button>
+            <button onclick="toggleBan('${p.deviceId}', ${!p.isBanned})" class="btn-action" style="background:${p.isBanned ? '#00e676' : '#ff1744'}; color:#fff;">
+              ${p.isBanned ? 'Unban' : 'Ban'}
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function editCoins(deviceId, currentCoins) {
+      const val = prompt('Enter new coin balance for player:', currentCoins);
+      if (val === null || isNaN(val)) return;
+
+      await fetch('/api/admin/player/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminToken },
+        body: JSON.stringify({ deviceId, coins: Number(val) })
+      });
+      fetchPlayers();
+      loadDashboard();
+    }
+
+    async function toggleBan(deviceId, isBanned) {
+      if (!confirm(`Are you sure you want to ${isBanned ? 'BAN' : 'UNBAN'} this player?`)) return;
+
+      await fetch('/api/admin/player/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': adminToken },
+        body: JSON.stringify({ deviceId, isBanned })
+      });
+      fetchPlayers();
+      loadDashboard();
+    }
+
+    document.getElementById('btn-login').addEventListener('click', login);
+    document.getElementById('btn-save-config').addEventListener('click', saveConfig);
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      localStorage.removeItem('kw_admin_token');
+      location.reload();
+    });
+
+    if (adminToken) {
+      document.getElementById('login-modal').style.display = 'none';
+      loadDashboard();
+    }
+  </script>
+</body>
+</html>
