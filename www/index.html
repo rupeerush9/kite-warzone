@@ -569,7 +569,7 @@
     </div>
     <div class="menu-btn-group">
       <button id="btn-start-battle" class="menu-btn btn-battle" onclick="window.GameActions.startGame()">⚔️ QUICK BATTLE</button>
-      <button id="btn-open-multi" class="menu-btn btn-multi" onclick="alert('Multiplayer abhi bana nahi hai')">🌐 MULTIPLAYER (jald)</button>
+      <button id="btn-open-multi" class="menu-btn btn-multi">🌐 MULTIPLAYER</button>
       <button id="btn-open-shop" class="menu-btn btn-shop" onclick="window.GameActions.openShop()">🛍️ PATANG SHOP</button>
     </div>
   </div>
@@ -653,11 +653,13 @@
     </div>
     <div class="multi-box">
       <div style="font-size:0.9rem; color:#ffd700;">YOUR WARZONE ROOM CODE:</div>
-      <div id="room-code-display" class="room-code-display">WAR-4921</div>
-      <button id="btn-copy-code" class="hud-btn" style="border-color:#00e5ff; color:#00e5ff;" onclick="window.GameActions.copyRoomCode()">📋 COPY CODE</button>
+      <div id="room-code-display" class="room-code-display">Create room first</div>
+      <button id="btn-host-room" class="menu-btn btn-battle" style="width:100%; justify-content:center; padding:10px;">➕ CREATE FRIEND ROOM</button>
+      <button id="btn-copy-code" class="hud-btn" style="border-color:#00e5ff; color:#00e5ff;">📋 COPY ROOM CODE</button>
       <div style="width:100%; border-top:1px solid rgba(255,255,255,0.2); margin:8px 0;"></div>
-      <input id="input-join-code" type="text" placeholder="ENTER FRIEND'S CODE" style="width:100%; padding:10px; border-radius:10px; border:1px solid #ffd700; background:rgba(0,0,0,0.5); color:#fff; text-align:center; font-weight:bold;" />
-      <button id="btn-join-room" class="menu-btn btn-battle" style="width:100%; justify-content:center; padding:10px;" onclick="window.GameActions.startGame()">⚡ JOIN PECHA</button>
+      <input id="input-join-code" type="text" maxlength="8" placeholder="ENTER FRIEND'S CODE" style="width:100%; padding:10px; border-radius:10px; border:1px solid #ffd700; background:rgba(0,0,0,0.5); color:#fff; text-align:center; font-weight:bold;" />
+      <button id="btn-join-room" class="menu-btn btn-battle" style="width:100%; justify-content:center; padding:10px;">⚡ JOIN FRIEND'S PECHA</button>
+      <div id="multi-status" role="status" style="font-size:0.85rem;line-height:1.5;color:#fff;">Create a room or enter your friend's code.</div>
     </div>
   </div>
 
@@ -668,6 +670,7 @@
   <script src="js/shop.js"></script>
   <script src="js/game.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/multiplayer.js"></script>
 
   <!-- Master UI Controller -->
   <script>
@@ -694,6 +697,7 @@
         }
       },
       exitGame: function() {
+        if (window.multiplayerManager) window.multiplayerManager.leave();
         if (globalGame) globalGame.stop();
         document.getElementById('hud-container').style.display = 'none';
         document.getElementById('screen-start').classList.add('active');
@@ -714,6 +718,16 @@
       closeMultiplayer: function() {
         document.getElementById('screen-multi').classList.remove('active');
         document.getElementById('screen-start').classList.add('active');
+      },
+      getEngine: function() { return globalGame; },
+      startMultiplayerGame: function() {
+        this.initEngine();
+        if (globalGame) {
+          globalGame.isMultiplayer = true;
+          globalGame.remoteOpponent = null;
+          globalGame.start();
+        }
+        if (window.AudioEngine) { try { window.AudioEngine.init(); } catch (e) {} }
       },
       toggleAR: function() {
         if (!globalGame) return;

@@ -204,6 +204,77 @@ app.post('/api/admin/player/update', checkAdminAuth, (req, res) => {
   res.json({ success: true, player: DB.players[deviceId] });
 });
 
+// -------------------------------------------------------------
+// FRIEND ROOM MULTIPLAYER (HTTP polling; no extra npm dependency)
+// -------------------------------------------------------------
+const multiplayerRooms = new Map();
+
+function getLiveRoom(code) {
+  const key = String(code || '').trim().toUpperCase();
+  const room = multiplayerRooms.get(key);
+  if (room && Date.now() - room.updatedAt > 10 * 60 * 1000) {
+    multiplayerRooms.delete(key);
+    return null;
+  }
+  return room || null;
+}
+
+function createRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code;
+  do {
+    code = 'WAR-';
+    for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  } while (multiplayerRooms.has(code));
+  return code;
+}
+
+app.post('/api/multiplayer/create', (req, res) => {
+  const roomCode = createRoomCode();
+  multiplayerRooms.set(roomCode, { host: null, guest: null, updatedAt: Date.now() });
+  res.json({ success: true, roomCode });
+});
+
+app.post('/api/multiplayer/join', (req, res) => {
+  const roomCode = String(req.body.roomCode || '').trim().toUpperCase();
+  const room = getLiveRoom(roomCode);
+  if (!room) return res.status(404).json({ success: false, error: 'Room nahi mila. Host se naya code lo.' });
+  if (room.guest) return res.status(409).json({ success: false, error: 'Room already full hai.' });
+  room.guest = { joinedAt: Date.now() };
+  room.updatedAt = Date.now();
+  res.json({ success: true, roomCode });
+});
+
+app.post('/api/multiplayer/state', (req, res) => {
+  const roomCode = String(req.body.roomCode || '').trim().toUpperCase();
+  const role = req.body.role;
+  const state = req.body.state;
+  const room = getLiveRoom(roomCode);
+  if (!room) return res.status(404).json({ success: false, error: 'Room expire ho gaya. Dobara room banao.' });
+  if (!['host', 'guest'].includes(role) || !state ||
+      !Number.isFinite(Number(state.x)) || !Number.isFinite(Number(state.y))) {
+    return res.status(400).json({ success: false, error: 'Invalid player state.' });
+  }
+  if (role === 'guest' && !room.guest) return res.status(403).json({ success: false, error: 'Pehle room join karo.' });
+  room[role] = { x: Number(state.x), y: Number(state.y), angle: Number(state.angle) || 0,
+    stringLength: Number(state.stringLength) || 120, tension: Number(state.tension) || 0.5,
+    cut: Boolean(state.cut), updatedAt: Date.now() };
+  room.updatedAt = Date.now();
+  const opponent = room[role === 'host' ? 'guest' : 'host'];
+  const connected = Boolean(opponent && Date.now() - opponent.updatedAt < 5000);
+  res.json({ success: true, opponent: connected ? opponent : null, opponentConnected: connected });
+});
+
+app.post('/api/multiplayer/leave', (req, res) => {
+  const roomCode = String(req.body.roomCode || '').trim().toUpperCase();
+  const room = getLiveRoom(roomCode);
+  if (room) {
+    if (req.body.role === 'host') multiplayerRooms.delete(roomCode);
+    else if (req.body.role === 'guest') room.guest = null;
+  }
+  res.json({ success: true });
+});
+
 app.listen(PORT, () => {
   console.log(`=======================================================`);
   console.log(`🪁 Kite Warzone Master Server is RUNNING on port ${PORT}`);

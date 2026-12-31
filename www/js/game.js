@@ -106,7 +106,22 @@ class KiteEngine {
     const ctrl = window.InputControls || { joy: { x: 0, y: 0, active: false }, dheel: false, kheencha: false };
 
     this.updatePlayerKite(dt, ctrl);
-    this.updateEnemyKite(dt);
+    if (this.isMultiplayer && this.remoteOpponent) {
+      const remote = this.remoteOpponent;
+      const targetX = remote.x * this.W;
+      const targetY = remote.y * this.H;
+      this.enemy.x += (targetX - this.enemy.x) * Math.min(1, dt * 14);
+      this.enemy.y += (targetY - this.enemy.y) * Math.min(1, dt * 14);
+      this.enemy.angle += (remote.angle - this.enemy.angle) * Math.min(1, dt * 12);
+      this.enemy.stringLength = remote.stringLength || this.enemy.stringLength;
+      this.enemy.tension = remote.tension ?? this.enemy.tension;
+      this.enemy.cut = Boolean(remote.cut);
+      this.enemy.flutterPhase += dt * 30;
+      this.enemy.vx = 0;
+      this.enemy.vy = 0;
+    } else {
+      this.updateEnemyKite(dt);
+    }
     this.updateTailChain(this.player, dt);
     this.updateTailChain(this.enemy, dt);
     this.checkPechaCollision(dt);
