@@ -1,4 +1,4 @@
-// www/js/shop.js - 100 Kites & 100 Manjas Dynamic Renderer
+// www/js/shop.js - Renders 110 Kites & 100 Real Dor Reels
 class ShopManager {
   constructor() {
     this.currentTab = 'kites';
@@ -49,8 +49,8 @@ class ShopManager {
         const card = document.createElement('div');
         card.className = 'shop-card';
         card.innerHTML = `
-          <div class="card-preview" style="background: radial-gradient(circle, ${kite.primaryColor}, ${kite.secondaryColor});">
-            <div class="kite-mini-shape"></div>
+          <div class="card-preview kite-svg-wrapper">
+            ${kite.svg}
           </div>
           <div class="card-title">${kite.name}</div>
           <div class="card-stats">
@@ -73,10 +73,15 @@ class ShopManager {
         const card = document.createElement('div');
         card.className = 'shop-card';
         card.innerHTML = `
-          <div class="card-preview manja-spool" style="border: 4px solid ${manja.color};">
-            <div class="spool-core" style="background: ${manja.color};"></div>
+          <div class="reel-box">
+            <div class="reel-cap" style="background: ${manja.capColor}"></div>
+            <div class="reel-thread" style="background: ${manja.gradient}"></div>
+            <div class="reel-cap" style="background: ${manja.capColor}"></div>
           </div>
-          <div class="card-title">${manja.name}</div>
+          <div class="card-title" style="margin-top:4px;">
+            ${manja.name}
+            ${manja.isRealCotton ? `<small style="display:block; color:#ff8a8a; font-size:9px;">(${manja.subtitle})</small>` : ''}
+          </div>
           <div class="card-stats">
             <span>⚔️ Sharp: ${manja.sharpness}x</span>
             <span>🛡️ Shield: ${manja.durability}x</span>
@@ -99,9 +104,9 @@ class ShopManager {
       window.gameData.equippedKite = id;
       window.gameData.save();
       this.renderItems();
-      alert('🎉 Patang Khareed Li & Equip Ho Gayi!');
+      alert('🎉 Nayi Designer Patang Unlock & Equip Ho Gayi!');
     } else {
-      alert('❌ Coins kam hain! Patang kaat kar coins kamao.');
+      alert('❌ Coins kam hain! Pecha jeet kar coins kamao.');
     }
   }
 
@@ -118,9 +123,9 @@ class ShopManager {
       window.gameData.equippedManja = id;
       window.gameData.save();
       this.renderItems();
-      alert('🎉 Manjha Khareed Liya & Equip Ho Gaya!');
+      alert('🎉 Asli Dor Reel Unlock & Equip Ho Gayi!');
     } else {
-      alert('❌ Coins kam hain! Patang kaat kar coins kamao.');
+      alert('❌ Coins kam hain! Pecha jeet kar coins kamao.');
     }
   }
 
