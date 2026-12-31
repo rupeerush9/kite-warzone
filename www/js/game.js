@@ -1,80 +1,30 @@
+/* Kite Warzone - Hyper-Realistic Flight Engine with Infinite Distance */
+class KiteEngine {
+  constructor(canvas, videoElement) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.video = videoElement;
+    this.running = false;
+    this.lastTime = performance.now();
+    this.arEnabled = true;
 
-// www/js/game.js
-// FINAL MERGED VERSION
-// Realistic Kite Physics + Unlimited Distance + Original Kite Design
+    this.wind = { speed: 18, angle: -Math.PI * 0.45, gustTime: 0, targetSpeed: 18 };
 
-class KiteGameEngine {
-  constructor() {
-    this.canvas = document.getElementById('game-canvas');
-    this.ctx = this.canvas.getContext('2d');
-    this.video = document.getElementById('camera-video');
+    this.uiDist = document.getElementById('tele-dist');
+    this.uiWind = document.getElementById('tele-wind');
+    this.uiWindArrow = document.getElementById('tele-wind-arrow');
+    this.uiTensionBar = document.getElementById('tele-tension-bar');
+    this.uiTensionLabel = document.getElementById('tele-tension-label');
 
-    this.isCameraActive = true;
-    this.cameraStream = null;
-    this.isGameRunning = false;
-
-    this.imageCache = {};
-    this.lastTime = 0;
-    this.time = 0;
-
-    this.W = window.innerWidth;
-    this.H = window.innerHeight;
-
-    this.windX = 0;
-    this.windY = 0;
-    this.gust = 0;
-
-    this.player = this.newKite(0.35, 0.45, 350);
-    this.opponent = this.newKite(0.65, 0.40, 380);
-
-    this.init();
-  }
-
-  newKite(px, py, dist) {
-    const x = this.W * px;
-    const y = this.H * py;
-
-    return {
-      x,
-      y,
-      vx: 0,
-      vy: 0,
-      angle: 0,
-      stringLength: dist,
-      tension: 0.5,
-      sag: 35,
-      isCut: false,
-      tail: Array.from(
-        { length: 12 },
-        () => ({ x, y })
-      )
-    };
-  }
-
-  init() {
     this.resize();
-
     window.addEventListener('resize', () => this.resize());
 
-    this.initCamera();
+    this.player = this.createKite(true);
+    this.enemy = this.createKite(false);
 
-    const btn = document.getElementById('btn-toggle-sky');
-
-    if (btn) {
-      btn.addEventListener('click', () => {
-        this.isCameraActive = !this.isCameraActive;
-
-        btn.innerText = this.isCameraActive
-          ? '📸 AR Sky: ON'
-          : '⛅ Sky: Virtual';
-
-        if (this.isCameraActive) {
-          this.initCamera();
-        }
-      });
-    }
-
-    requestAnimationFrame((t) => this.loop(t));
+    this.particles = [];
+    this.clouds = this.initClouds();
+    this.sound = window.AudioEngine;
   }
 
   resize() {
@@ -82,813 +32,495 @@ class KiteGameEngine {
     this.H = this.canvas.height = window.innerHeight;
   }
 
-  initCamera() {
-    if (this.cameraStream) return;
-
-    if (
-      !navigator.mediaDevices ||
-      !navigator.mediaDevices.getUserMedia
-    ) {
-      this.isCameraActive = false;
-      return;
+  initClouds() {
+    const clouds = [];
+    for (let i = 0; i < 7; i++) {
+      clouds.push({
+        x: Math.random() * 2000,
+        y: 40 + Math.random() * (this.H * 0.45),
+        speed: 8 + Math.random() * 12,
+        scale: 0.6 + Math.random() * 0.8
+      });
     }
-
-    navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: { ideal: 'environment' }
-      },
-      audio: false
-    }).then(stream => {
-      this.cameraStream = stream;
-      this.video.srcObject = stream;
-
-      this.video.setAttribute('playsinline', true);
-
-      this.video.play().catch(() => {});
-      this.isCameraActive = true;
-
-    }).catch(() => {
-      this.isCameraActive = false;
-
-      const btn = document.getElementById('btn-toggle-sky');
-
-      if (btn) {
-        btn.innerText = '⛅ Sky: Virtual';
-      }
-    });
+    return clouds;
   }
 
-  startMatch() {
-    this.player = this.newKite(0.35, 0.45, 350);
-    this.opponent = this.newKite(0.65, 0.40, 380);
-
-    this.isGameRunning = true;
-
-    const coins = document.getElementById('hud-coin-count');
-
-    if (coins && window.gameData) {
-      coins.innerText = window.gameData.coins;
-    }
-
-    if (window.soundEngine) {
-      window.soundEngine.playFestivalBGM();
-    }
+  createKite(isPlayer) {
+    return {
+      isPlayer,
+      x: isPlayer ? this.W * 0.35 : this.W * 0.65,
+      y: isPlayer ? this.H * 0.55 : this.H * 0.4,
+      vx: 0,
+      vy: 0,
+      stringLength: isPlayer ? 120 : 135, // Infinite distance in meters
+      angle: -Math.PI / 2,
+      targetAngle: -Math.PI / 2,
+      tiltRoll: 0,
+      flutterPhase: 0,
+      tension: 0.5,
+      tail: [{x:0,y:0},{x:0,y:0},{x:0,y:0},{x:0,y:0},{x:0,y:0}],
+      cut: false,
+      cutFallVx: 0,
+      cutFallVy: 0,
+      spinSpeed: 0,
+      anchorX: isPlayer ? this.W * 0.22 : this.W * 0.78,
+      anchorY: this.H + 20
+    };
   }
 
-  loop(now) {
-    const dt = this.lastTime
-      ? Math.min(3, (now - this.lastTime) / 16.67)
-      : 1;
+  start() {
+    this.running = true;
+    this.lastTime = performance.now();
+    this.loop();
+  }
 
+  stop() {
+    this.running = false;
+  }
+
+  loop() {
+    if (!this.running) return;
+    const now = performance.now();
+    const dt = Math.min((now - this.lastTime) / 1000, 0.05);
     this.lastTime = now;
-    this.time += dt / 60;
 
-    if (this.isGameRunning) {
-      this.update(dt);
-    }
+    this.updateWind(dt);
+    this.update(dt);
+    this.render();
 
-    this.render(dt);
-
-    requestAnimationFrame((t) => this.loop(t));
+    requestAnimationFrame(() => this.loop());
   }
 
-  // Distance ke hisaab se kite size
-  getScale(kite) {
-    return Math.max(
-      0.04,
-      Math.min(
-        2.4,
-        0.9 * Math.pow(
-          350 / Math.max(70, kite.stringLength),
-          0.8
-        )
-      )
-    );
+  updateWind(dt) {
+    this.wind.gustTime += dt;
+    if (this.wind.gustTime > 3.5) {
+      this.wind.gustTime = 0;
+      this.wind.targetSpeed = 14 + Math.random() * 18;
+      this.wind.angle += (Math.random() - 0.5) * 0.25;
+    }
+    this.wind.speed += (this.wind.targetSpeed - this.wind.speed) * dt * 0.8;
   }
 
   update(dt) {
-    const c = window.gameControls || {};
+    const ctrl = window.InputControls || { joy: { x: 0, y: 0, active: false }, dheel: false, kheencha: false };
 
-    const steer = c.steer || 0;
-    const pitch = c.pitch || 0;
+    this.updatePlayerKite(dt, ctrl);
+    this.updateEnemyKite(dt);
+    this.updateTailChain(this.player, dt);
+    this.updateTailChain(this.enemy, dt);
+    this.checkPechaCollision(dt);
 
-    const p = this.player;
-    const o = this.opponent;
-
-    const t = this.time;
-
-    const isDheel = !!c.isDheel;
-    const isKheencha = !!c.isKheencha;
-
-    // ---------------------------------
-    // WIND + REALISTIC GUST
-    // ---------------------------------
-
-    this.gust =
-      Math.sin(t * 0.9) * 0.35 +
-      Math.sin(t * 2.3 + 1.4) * 0.18 +
-      Math.sin(t * 4.7) * 0.06;
-
-    this.windX = 0.45 + this.gust;
-
-    this.windY =
-      -0.18 +
-      Math.cos(t * 1.3) * 0.22 +
-      Math.sin(t * 3.7) * 0.08;
-
-    // ---------------------------------
-    // UNLIMITED STRING DISTANCE
-    // ---------------------------------
-
-    if (isDheel && !isKheencha) {
-      p.stringLength +=
-        (4.2 + Math.abs(this.windX) * 1.2) * dt;
-
-      p.tension = Math.max(
-        0.05,
-        p.tension - 0.05 * dt
-      );
-
-      if (
-        window.soundEngine &&
-        Math.random() < 0.08
-      ) {
-        window.soundEngine.playDheel();
-      }
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.alpha -= dt * 1.5;
+      if (p.alpha <= 0) this.particles.splice(i, 1);
     }
 
-    if (isKheencha) {
-      p.stringLength = Math.max(
-        70,
-        p.stringLength - 5.2 * dt
-      );
-
-      p.tension = Math.min(
-        1,
-        p.tension + 0.06 * dt
-      );
-
-      if (
-        window.soundEngine &&
-        Math.random() < 0.12
-      ) {
-        window.soundEngine.playKheencha();
-      }
-    }
-
-    if (!isDheel && !isKheencha) {
-      p.tension +=
-        (0.45 - p.tension) * 0.03 * dt;
-    }
-
-    // ---------------------------------
-    // PLAYER REALISTIC MOVEMENT
-    // ---------------------------------
-
-    if (!p.isCut) {
-      const depth = Math.max(
-        0.25,
-        Math.min(
-          1.2,
-          420 / Math.max(70, p.stringLength)
-        )
-      );
-
-      let targetVX;
-      let targetVY;
-      let grip;
-
-      if (isKheencha) {
-        targetVX =
-          Math.sin(p.angle) * 9 +
-          steer * 3;
-
-        targetVY =
-          -Math.cos(p.angle) * 7 +
-          pitch * 3;
-
-        grip = 0.14;
-
-      } else if (isDheel) {
-        targetVX =
-          steer * 2.5 +
-          this.windX * 2.2;
-
-        targetVY =
-          pitch * 2 +
-          0.7 +
-          this.windY * 1.5;
-
-        grip = 0.035;
-
-      } else {
-        targetVX =
-          steer * 6.5 +
-          this.windX;
-
-        targetVY =
-          pitch * 5.5 +
-          this.windY;
-
-        grip = 0.07;
-      }
-
-      this.moveKite(
-        p,
-        targetVX * depth,
-        targetVY * depth,
-        grip,
-        dt
-      );
-
-      // Turning tilt
-      let targetAngle =
-        steer * 1.1 +
-        Math.sin(t * 4) *
-        (isDheel ? 0.45 : 0.08);
-
-      if (isKheencha) {
-        targetAngle = steer * 1.3;
-      }
-
-      p.angle +=
-        (targetAngle - p.angle) *
-        0.08 * dt;
-
-      // String sag
-      const targetSag = isKheencha
-        ? 5
-        : isDheel
-        ? 110
-        : 35;
-
-      p.sag +=
-        (targetSag - p.sag) *
-        0.1 * dt;
-
-    } else {
-      p.y += 2.5 * dt;
-      p.x += 1.8 * dt;
-      p.stringLength += 6 * dt;
-      p.angle += 0.03 * dt;
-    }
-
-    // ---------------------------------
-    // OPPONENT AI
-    // ---------------------------------
-
-    if (!o.isCut) {
-      const tx =
-        p.x +
-        Math.sin(t * 1.6) * 120;
-
-      const ty =
-        p.y +
-        Math.cos(t * 2.1) * 80;
-
-      const vx =
-        Math.max(
-          -5,
-          Math.min(5, (tx - o.x) * 0.03)
-        ) + this.windX;
-
-      const vy =
-        Math.max(
-          -4,
-          Math.min(4, (ty - o.y) * 0.03)
-        ) + this.windY;
-
-      this.moveKite(
-        o,
-        vx,
-        vy,
-        0.06,
-        dt
-      );
-
-      o.angle +=
-        (vx * 0.12 - o.angle) *
-        0.07 * dt;
-
-      o.sag +=
-        (45 - o.sag) * 0.06 * dt;
-
-      o.stringLength +=
-        (p.stringLength - o.stringLength) *
-        0.008 * dt;
-
-    } else {
-      o.x -= 1.5 * dt;
-      o.y += 2.5 * dt;
-      o.stringLength += 6 * dt;
-      o.angle += 0.06 * dt;
-    }
-
-    this.checkPecha(isKheencha, dt);
+    this.updateTelemetry();
   }
 
-  // ---------------------------------
-  // MOVEMENT + SCREEN BOUNDARY
-  // ---------------------------------
+  updatePlayerKite(dt, ctrl) {
+    const k = this.player;
+    if (k.cut) {
+      this.updateCutKite(k, dt);
+      return;
+    }
 
-  moveKite(k, targetVX, targetVY, grip, dt) {
-    const blend = Math.min(1, grip * dt);
+    // Infinite Distance Physics
+    if (ctrl.dheel) {
+      const rate = 45 + Math.min(220, k.stringLength * 0.08);
+      k.stringLength += rate * dt;
+      k.tension = Math.max(0.08, k.tension - dt * 2.5);
+      if (this.sound) this.sound.playDheelSound();
+    } else if (ctrl.kheencha) {
+      const pull = 35 + Math.min(120, k.stringLength * 0.04);
+      k.stringLength = Math.max(30, k.stringLength - pull * dt);
+      k.tension = Math.min(1.0, k.tension + dt * 4.0);
+      if (this.sound) this.sound.playKheenchaSound();
+    } else {
+      k.tension += (0.45 - k.tension) * dt * 1.5;
+    }
 
-    k.vx += (targetVX - k.vx) * blend;
-    k.vy += (targetVY - k.vy) * blend;
+    // Steering & Chakkar
+    if (ctrl.joy.active && (Math.abs(ctrl.joy.x) > 0.08 || Math.abs(ctrl.joy.y) > 0.08)) {
+      k.targetAngle = Math.atan2(ctrl.joy.y, ctrl.joy.x);
+      let diff = k.targetAngle - k.angle;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+
+      const turnRate = k.tension < 0.25 ? 5.5 : 8.5;
+      k.angle += diff * turnRate * dt;
+      k.tiltRoll = Math.max(-0.6, Math.min(0.6, diff * 1.8));
+    } else {
+      let naturalDiff = -Math.PI / 2 - k.angle;
+      while (naturalDiff < -Math.PI) naturalDiff += Math.PI * 2;
+      while (naturalDiff > Math.PI) naturalDiff -= Math.PI * 2;
+      const sway = Math.sin(performance.now() * 0.003) * 0.15;
+      k.angle += (naturalDiff + sway) * 2.2 * dt;
+      k.tiltRoll *= 0.92;
+    }
+
+    // Thrust & Wind Lift
+    const dirX = Math.cos(k.angle);
+    const dirY = Math.sin(k.angle);
+    const forwardThrust = (k.tension > 0.65) ? (320 + k.tension * 280) : (60 * k.tension);
+
+    const windX = Math.cos(this.wind.angle) * this.wind.speed * (1.2 - k.tension * 0.6);
+    const windY = Math.sin(this.wind.angle) * this.wind.speed * (1.2 - k.tension * 0.6);
+
+    k.vx += (dirX * forwardThrust + windX) * dt;
+    k.vy += (dirY * forwardThrust + windY + 80) * dt;
+
+    k.vx *= Math.pow(0.86, dt * 60);
+    k.vy *= Math.pow(0.86, dt * 60);
 
     k.x += k.vx * dt;
     k.y += k.vy * dt;
 
-    const margin = 20 + 30 * this.getScale(k);
+    k.flutterPhase += dt * (k.tension * 45 + 15);
 
-    const x = Math.max(
-      margin,
-      Math.min(this.W - margin, k.x)
-    );
-
-    const y = Math.max(
-      margin,
-      Math.min(this.H - 90, k.y)
-    );
-
-    if (x !== k.x) k.vx *= -0.2;
-    if (y !== k.y) k.vy *= -0.2;
-
-    k.x = x;
-    k.y = y;
+    // Keep within view
+    const margin = 50;
+    if (k.x < margin) { k.x = margin; k.vx *= -0.3; }
+    if (k.x > this.W - margin) { k.x = this.W - margin; k.vx *= -0.3; }
+    if (k.y < margin) { k.y = margin; k.vy *= -0.3; }
+    if (k.y > this.H - 120) { k.y = this.H - 120; k.vy *= -0.4; }
   }
 
-  // ---------------------------------
-  // KITE CUTTING
-  // ---------------------------------
-
-  checkPecha(isPulling, dt) {
-    const p = this.player;
-    const o = this.opponent;
-
-    if (p.isCut || o.isCut) return;
-
-    const reach =
-      20 + 40 * Math.min(1.3, this.getScale(p));
-
-    const near =
-      Math.hypot(
-        p.x - o.x,
-        p.y - o.y
-      ) < reach;
-
-    const sameDepth =
-      Math.abs(p.stringLength - o.stringLength) <
-      Math.max(120, p.stringLength * 0.25);
-
-    if (!near || !sameDepth) return;
-
-    if (
-      window.soundEngine &&
-      Math.random() < 0.25
-    ) {
-      window.soundEngine.playManjaGrind();
+  updateEnemyKite(dt) {
+    const e = this.enemy;
+    if (e.cut) {
+      this.updateCutKite(e, dt);
+      return;
     }
 
-    if (isPulling && Math.random() < 0.05 * dt) {
-      o.isCut = true;
+    const time = performance.now() * 0.001;
+    const dx = this.player.x - e.x;
+    const dy = this.player.y - e.y;
+    const distToPlayer = Math.hypot(dx, dy);
 
-      if (window.soundEngine) {
-        window.soundEngine.playCutSound();
+    e.stringLength += (this.player.stringLength * 1.05 - e.stringLength) * dt * 0.6;
 
-        setTimeout(() => {
-          if (window.soundEngine) {
-            window.soundEngine.playKaiPoCheVoice();
-          }
-        }, 200);
-      }
-
-      if (window.gameData) {
-        window.gameData.coins += 150;
-        window.gameData.save();
-
-        const coins =
-          document.getElementById('hud-coin-count');
-
-        if (coins) {
-          coins.innerText = window.gameData.coins;
-        }
-      }
-
-      alert(
-        '🎉 KAI PO CHEEE! Opponent ki patang kaat di! (+150 Coins)'
-      );
-
-      if (window.gameControls) {
-        window.gameControls.isKheencha = false;
-      }
-    }
-  }
-
-  // ---------------------------------
-  // SVG KITE IMAGE SUPPORT
-  // ---------------------------------
-
-  getKiteImage(kite) {
-    if (!kite || !kite.svg || !kite.id) {
-      return null;
-    }
-
-    if (!this.imageCache[kite.id]) {
-      const img = new Image();
-
-      let svg = kite.svg;
-
-      if (!svg.includes('xmlns=')) {
-        svg = svg.replace(
-          '<svg',
-          '<svg xmlns="http://www.w3.org/2000/svg"'
-        );
-      }
-
-      img.src =
-        'data:image/svg+xml;charset=utf-8,' +
-        encodeURIComponent(svg);
-
-      this.imageCache[kite.id] = img;
-    }
-
-    return this.imageCache[kite.id];
-  }
-
-  // ---------------------------------
-  // MAIN RENDER
-  // ---------------------------------
-
-  render(dt) {
-    const ctx = this.ctx;
-
-    ctx.clearRect(0, 0, this.W, this.H);
-
-    if (
-      this.isCameraActive &&
-      this.video &&
-      this.video.readyState >= 2
-    ) {
-      ctx.drawImage(
-        this.video,
-        0,
-        0,
-        this.W,
-        this.H
-      );
-
+    if (distToPlayer > 180) {
+      e.targetAngle = Math.atan2(dy, dx);
     } else {
-      const sky = ctx.createLinearGradient(
-        0, 0, 0, this.H
-      );
-
-      sky.addColorStop(0, '#1a002c');
-      sky.addColorStop(0.5, '#b23b00');
-      sky.addColorStop(1, '#ffaa00');
-
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, this.W, this.H);
+      e.targetAngle = Math.atan2(dy, dx) + Math.sin(time * 3) * 1.4;
     }
 
-    const data = window.gameData;
+    let diff = e.targetAngle - e.angle;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    e.angle += diff * 4.5 * dt;
 
-    const myKite =
-      data && data.kites
-        ? data.kites[data.equippedKite - 1]
-        : null;
+    const thrust = 180 + Math.sin(time * 2) * 90;
+    e.vx += Math.cos(e.angle) * thrust * dt;
+    e.vy += (Math.sin(e.angle) * thrust + 70) * dt;
+    e.vx *= Math.pow(0.88, dt * 60);
+    e.vy *= Math.pow(0.88, dt * 60);
 
-    const myManja =
-      data && data.manjas
-        ? data.manjas[data.equippedManja - 1]
-        : null;
+    e.x += e.vx * dt;
+    e.y += e.vy * dt;
 
-    const enemyKite =
-      data && data.kites
-        ? data.kites[12]
-        : null;
-
-    // Strings
-    this.drawString(
-      0,
-      this.H,
-      this.player,
-      myManja ? myManja.threadColor : '#ffea00'
-    );
-
-    this.drawString(
-      this.W,
-      this.H,
-      this.opponent,
-      '#00e5ff'
-    );
-
-    // Opponent tail + kite
-    this.drawKite(
-      this.opponent,
-      enemyKite,
-      dt
-    );
-
-    // Player tail + kite
-    this.drawKite(
-      this.player,
-      myKite,
-      dt
-    );
-
-    // Distance meter
-    if (this.isGameRunning) {
-      ctx.save();
-
-      ctx.font = 'bold 14px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#fff';
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 3;
-
-      const text =
-        '📏 Doori: ' +
-        Math.round(this.player.stringLength / 10) +
-        ' m';
-
-      ctx.strokeText(
-        text,
-        this.W / 2,
-        64
-      );
-
-      ctx.fillText(
-        text,
-        this.W / 2,
-        64
-      );
-
-      ctx.restore();
-    }
+    const margin = 50;
+    if (e.x < margin) e.x = margin;
+    if (e.x > this.W - margin) e.x = this.W - margin;
+    if (e.y < margin) e.y = margin;
+    if (e.y > this.H - 120) e.y = this.H - 120;
   }
 
-  // ---------------------------------
-  // REALISTIC STRING
-  // ---------------------------------
+  updateTailChain(k, dt) {
+    if (!k.tail) return;
+    const scale = this.calculateScale(k.stringLength);
+    const rootX = k.x - Math.cos(k.angle) * (36 * scale);
+    const rootY = k.y - Math.sin(k.angle) * (36 * scale);
 
-  drawString(startX, startY, kite, color) {
-    if (kite.isCut) return;
+    k.tail[0].x = rootX;
+    k.tail[0].y = rootY;
 
-    const ctx = this.ctx;
-
-    ctx.save();
-
-    ctx.strokeStyle = color;
-
-    ctx.lineWidth = Math.max(
-      0.6,
-      Math.min(2, this.getScale(kite) * 1.8)
-    );
-
-    ctx.beginPath();
-
-    ctx.moveTo(startX, startY);
-
-    const midX = (startX + kite.x) / 2;
-    const midY = (startY + kite.y) / 2;
-
-    const sag = Math.max(
-      4,
-      kite.sag
-    );
-
-    const windShift =
-      Math.sin(this.time * 2 + startX) *
-      Math.min(24, kite.stringLength * 0.006);
-
-    ctx.quadraticCurveTo(
-      midX + windShift,
-      midY + sag,
-      kite.x,
-      kite.y
-    );
-
-    ctx.stroke();
-
-    ctx.restore();
-  }
-
-  // ---------------------------------
-  // ORIGINAL KITE + ANIMATED TAIL
-  // ---------------------------------
-
-  drawKite(k, kite, dt) {
-    const ctx = this.ctx;
-
-    const s = this.getScale(k);
-
-    const color =
-      kite && kite.secondaryColor
-        ? kite.secondaryColor
-        : '#ffea00';
-
-    // Tail root
-    const root = {
-      x: k.x - Math.sin(k.angle) * 55 * s,
-      y: k.y + Math.cos(k.angle) * 55 * s
-    };
-
-    k.tail[0].x = root.x;
-    k.tail[0].y = root.y;
-
-    const segmentLength = 7 * s;
-
-    // 12 segment tail animation
+    const segDist = 14 * scale;
     for (let i = 1; i < k.tail.length; i++) {
-      const point = k.tail[i];
       const prev = k.tail[i - 1];
+      const curr = k.tail[i];
+      const wave = Math.sin(performance.now() * 0.008 + i * 0.8) * (8 * scale);
+      const targetX = prev.x - Math.cos(this.wind.angle) * segDist + wave;
+      const targetY = prev.y - Math.sin(this.wind.angle) * segDist + (12 * scale);
 
-      point.x +=
-        Math.sin(this.time * 9 - i * 0.7) *
-        s * dt;
-
-      point.y += 1.8 * s * dt;
-
-      const dx = point.x - prev.x;
-      const dy = point.y - prev.y;
-
-      const distance = Math.hypot(dx, dy) || 1;
-
-      point.x =
-        prev.x +
-        (dx / distance) * segmentLength;
-
-      point.y =
-        prev.y +
-        (dy / distance) * segmentLength;
+      curr.x += (targetX - curr.x) * dt * 14;
+      curr.y += (targetY - curr.y) * dt * 14;
     }
+  }
 
-    // Draw tail
-    ctx.save();
+  updateCutKite(k, dt) {
+    k.spinSpeed += 0.8 * dt;
+    k.angle += k.spinSpeed * dt;
+    k.cutFallVx += Math.cos(this.wind.angle) * 35 * dt;
+    k.cutFallVy += 55 * dt;
+    k.stringLength += 160 * dt;
+    k.x += k.cutFallVx * dt;
+    k.y += k.cutFallVy * dt;
+  }
 
-    ctx.strokeStyle = color;
-    ctx.lineWidth = Math.max(0.8, 3 * s);
+  checkPechaCollision(dt) {
+    if (this.player.cut || this.enemy.cut) return;
 
-    ctx.beginPath();
-    ctx.moveTo(root.x, root.y);
+    const dist = Math.hypot(this.player.x - this.enemy.x, this.player.y - this.enemy.y);
+    const depthDiff = Math.abs(this.player.stringLength - this.enemy.stringLength);
 
-    k.tail.forEach(point => {
-      ctx.lineTo(point.x, point.y);
-    });
+    if (dist < 80 && depthDiff < 200) {
+      if (this.sound) this.sound.playFrictionSound();
 
-    ctx.stroke();
-
-    ctx.restore();
-
-    // Kite body
-    ctx.save();
-
-    ctx.translate(k.x, k.y);
-    ctx.rotate(k.angle);
-
-    const bank =
-      1 - Math.min(0.3, Math.abs(k.vx) * 0.035);
-
-    const flutter =
-      1 + Math.sin(this.time * 22) * 0.025;
-
-    ctx.scale(
-      s * bank,
-      s * flutter
-    );
-
-    // Prefer original SVG artwork
-    const img =
-      kite && kite.svg
-        ? this.getKiteImage(kite)
-        : null;
-
-    if (
-      img &&
-      img.complete &&
-      img.naturalWidth > 0
-    ) {
-      ctx.drawImage(
-        img,
-        -50,
-        -48,
-        100,
-        130
-      );
-
-    } else if (
-      kite &&
-      kite.points &&
-      kite.points.length > 0
-    ) {
-      // Procedural original shop design
-      const pts = kite.points;
-
-      ctx.beginPath();
-
-      ctx.moveTo(
-        pts[0][0] - 50,
-        pts[0][1] - 48
-      );
-
-      for (let i = 1; i < pts.length; i++) {
-        ctx.lineTo(
-          pts[i][0] - 50,
-          pts[i][1] - 48
-        );
+      if (Math.random() < 0.45) {
+        this.particles.push({
+          x: (this.player.x + this.enemy.x) * 0.5,
+          y: (this.player.y + this.enemy.y) * 0.5,
+          vx: (Math.random() - 0.5) * 180,
+          vy: (Math.random() - 0.5) * 180,
+          color: Math.random() > 0.5 ? '#ffd700' : '#ffffff',
+          alpha: 1.0,
+          size: 2 + Math.random() * 3
+        });
       }
 
-      ctx.closePath();
+      const playerAdvantage = (this.player.tension > 0.7 ? 1.8 : 0.6) * (Math.random() * 0.03);
+      if (playerAdvantage > 0.038) {
+        this.enemy.cut = true;
+        this.enemy.cutFallVx = (Math.random() - 0.5) * 120 + 40;
+        this.enemy.cutFallVy = -60;
+        if (this.sound) {
+          this.sound.playCutSound();
+          this.sound.playKaiPoChe();
+        }
+        if (window.GameData) window.GameData.addCoins(150);
+        this.showCutBanner("KAI PO CHE! WOH KATA!");
+      }
+    }
+  }
 
-      const grad = ctx.createLinearGradient(
-        -40, 0, 40, 0
-      );
+  showCutBanner(text) {
+    const banner = document.getElementById('cut-banner');
+    if (!banner) return;
+    banner.innerText = text;
+    banner.classList.add('visible');
+    setTimeout(() => {
+      banner.classList.remove('visible');
+      if (this.enemy.cut) {
+        setTimeout(() => { this.enemy = this.createKite(false); }, 1800);
+      }
+    }, 2500);
+  }
 
-      grad.addColorStop(
-        0,
-        kite.primaryColor || '#ff4500'
-      );
+  calculateScale(distMeters) {
+    return 360 / (280 + distMeters * 0.75);
+  }
 
-      grad.addColorStop(
-        1,
-        kite.secondaryColor || '#ffaa00'
-      );
-
-      ctx.fillStyle = grad;
-      ctx.fill();
-
-      ctx.strokeStyle = '#222';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // Bamboo spine
-      ctx.strokeStyle = '#6b4423';
-      ctx.lineWidth = 2;
-
-      ctx.beginPath();
-      ctx.moveTo(0, -42);
-      ctx.lineTo(0, 42);
-      ctx.stroke();
-
-      // Curved bow
-      ctx.beginPath();
-
-      ctx.moveTo(-35, 0);
-
-      ctx.quadraticCurveTo(
-        0,
-        -22 + Math.sin(this.time * 5) * 1.5,
-        35,
-        0
-      );
-
-      ctx.stroke();
-
-    } else {
-      // Safe fallback kite
-      ctx.fillStyle =
-        kite && kite.primaryColor
-          ? kite.primaryColor
-          : '#ff4500';
-
-      ctx.beginPath();
-
-      ctx.moveTo(0, -42);
-      ctx.lineTo(42, 0);
-      ctx.lineTo(0, 42);
-      ctx.lineTo(-42, 0);
-
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = '#222';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+  updateTelemetry() {
+    if (this.uiDist) {
+      const d = Math.round(this.player.stringLength);
+      this.uiDist.innerText = d < 1000 ? `${d} m` : `${(d / 1000).toFixed(2)} km`;
     }
 
-    // Fluttering tail ribbon
-    const tailFlutter =
-      Math.sin(this.time * 6.5 + k.x * 0.01) * 7;
+    if (this.uiTensionBar) {
+      const pct = Math.round(this.player.tension * 100);
+      this.uiTensionBar.style.width = `${pct}%`;
+      if (pct > 70) {
+        this.uiTensionBar.style.background = 'linear-gradient(90deg, #ff9800, #ff2222)';
+        if (this.uiTensionLabel) this.uiTensionLabel.innerText = 'KHEENCHA (TAUT)';
+      } else if (pct < 30) {
+        this.uiTensionBar.style.background = 'linear-gradient(90deg, #00e5ff, #1de9b6)';
+        if (this.uiTensionLabel) this.uiTensionLabel.innerText = 'DHEEL (SLACK)';
+      } else {
+        this.uiTensionBar.style.background = 'linear-gradient(90deg, #ffd700, #ff9800)';
+        if (this.uiTensionLabel) this.uiTensionLabel.innerText = 'BALANCED';
+      }
+    }
 
-    ctx.beginPath();
+    if (this.uiWind) this.uiWind.innerText = `${Math.round(this.wind.speed)} km/h`;
+    if (this.uiWindArrow) {
+      const deg = (this.wind.angle * 180) / Math.PI;
+      this.uiWindArrow.style.transform = `rotate(${deg}deg)`;
+    }
+  }
 
-    ctx.moveTo(0, 50);
+  render() {
+    this.ctx.clearRect(0, 0, this.W, this.H);
 
-    ctx.quadraticCurveTo(
-      tailFlutter,
-      63,
-      -tailFlutter * 0.7,
-      78
-    );
+    if (this.arEnabled && this.video && this.video.readyState >= 2) {
+      try {
+        this.ctx.drawImage(this.video, 0, 0, this.W, this.H);
+      } catch (err) {
+        this.renderVirtualSky();
+      }
+    } else {
+      this.renderVirtualSky();
+    }
 
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
+    // Clouds
+    this.ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+    for (const c of this.clouds) {
+      c.x += c.speed * 0.016;
+      if (c.x > this.W + 200) c.x = -200;
+      this.ctx.beginPath();
+      this.ctx.arc(c.x, c.y, 40 * c.scale, 0, Math.PI * 2);
+      this.ctx.arc(c.x + 35 * c.scale, c.y - 10 * c.scale, 50 * c.scale, 0, Math.PI * 2);
+      this.ctx.arc(c.x + 70 * c.scale, c.y, 35 * c.scale, 0, Math.PI * 2);
+      this.ctx.fill();
+    }
 
-    ctx.restore();
+    // Manja Strings
+    this.renderManjaString(this.enemy, '#ff3b30');
+    const equippedReel = (window.GameData && window.GameData.getEquippedReel) ? window.GameData.getEquippedReel() : null;
+    const playerDorColor = (equippedReel && equippedReel.color) ? equippedReel.color : '#ffd700';
+    this.renderManjaString(this.player, playerDorColor);
+
+    // Kites
+    this.renderKite(this.enemy);
+    this.renderKite(this.player);
+
+    // Sparks
+    for (const p of this.particles) {
+      this.ctx.fillStyle = p.color;
+      this.ctx.globalAlpha = Math.max(0, p.alpha);
+      this.ctx.beginPath();
+      this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      this.ctx.fill();
+    }
+    this.ctx.globalAlpha = 1.0;
+  }
+
+  renderVirtualSky() {
+    const grad = this.ctx.createLinearGradient(0, 0, 0, this.H);
+    grad.addColorStop(0, '#102042');
+    grad.addColorStop(0.4, '#e65c00');
+    grad.addColorStop(0.7, '#f9d423');
+    grad.addColorStop(1, '#662d91');
+    this.ctx.fillStyle = grad;
+    this.ctx.fillRect(0, 0, this.W, this.H);
+
+    const sunGrad = this.ctx.createRadialGradient(this.W * 0.5, this.H * 0.5, 10, this.W * 0.5, this.H * 0.5, 140);
+    sunGrad.addColorStop(0, 'rgba(255, 240, 200, 0.9)');
+    sunGrad.addColorStop(0.3, 'rgba(255, 180, 50, 0.4)');
+    sunGrad.addColorStop(1, 'rgba(255, 120, 0, 0)');
+    this.ctx.fillStyle = sunGrad;
+    this.ctx.beginPath();
+    this.ctx.arc(this.W * 0.5, this.H * 0.5, 140, 0, Math.PI * 2);
+    this.ctx.fill();
+  }
+
+  renderManjaString(k, color) {
+    if (k.cut) return;
+    const scale = this.calculateScale(k.stringLength);
+    const sag = (1.1 - k.tension) * (70 + Math.min(220, k.stringLength * 0.06));
+    const midX = (k.anchorX + k.x) * 0.5 + Math.cos(this.wind.angle) * (sag * 0.8);
+    const midY = (k.anchorY + k.y) * 0.5 + sag;
+
+    this.ctx.beginPath();
+    this.ctx.moveTo(k.anchorX, k.anchorY);
+    this.ctx.quadraticCurveTo(midX, midY, k.x, k.y);
+
+    this.ctx.lineWidth = Math.max(0.65, Math.min(2.5, 2.2 * scale));
+    this.ctx.strokeStyle = color;
+    this.ctx.globalAlpha = Math.max(0.35, Math.min(0.95, 1.0 - (k.stringLength / 18000)));
+    this.ctx.stroke();
+    this.ctx.globalAlpha = 1.0;
+  }
+
+  renderKite(k) {
+    this.ctx.save();
+    this.ctx.translate(k.x, k.y);
+
+    const scale = this.calculateScale(k.stringLength);
+    const flutter = Math.sin(k.flutterPhase) * (0.04 * (k.tension + 0.2));
+
+    this.ctx.rotate(k.angle + Math.PI / 2 + k.tiltRoll * 0.35 + flutter);
+    this.ctx.scale(scale, scale);
+
+    this.ctx.globalAlpha = Math.max(0.4, Math.min(1.0, 1.0 - (k.stringLength / 22000)));
+
+    if (k.isPlayer) {
+      const eqKite = (window.GameData && window.GameData.getEquippedKite) ? window.GameData.getEquippedKite() : null;
+      this.drawKiteGraphics(eqKite ? eqKite.svgPoints : null, '#ffd700', '#ff2222');
+    } else {
+      this.drawKiteGraphics(null, '#00e5ff', '#9c27b0');
+    }
+
+    if (scale < 0.25) {
+      this.ctx.fillStyle = '#ffffff';
+      this.ctx.beginPath();
+      this.ctx.arc(0, 0, 14, 0, Math.PI * 2);
+      this.ctx.fill();
+    }
+
+    this.ctx.restore();
+
+    // Multi-segment tail
+    if (k.tail) {
+      this.ctx.beginPath();
+      this.ctx.moveTo(k.tail[0].x, k.tail[0].y);
+      for (let i = 1; i < k.tail.length; i++) {
+        this.ctx.lineTo(k.tail[i].x, k.tail[i].y);
+      }
+      this.ctx.strokeStyle = k.isPlayer ? '#ffea00' : '#ff4081';
+      this.ctx.lineWidth = Math.max(1, 3 * scale);
+      this.ctx.stroke();
+
+      for (let i = 1; i < k.tail.length; i++) {
+        this.ctx.fillStyle = (i % 2 === 0) ? '#ff1744' : '#00e676';
+        this.ctx.beginPath();
+        this.ctx.arc(k.tail[i].x, k.tail[i].y, Math.max(1.5, 4 * scale), 0, Math.PI * 2);
+        this.ctx.fill();
+      }
+    }
+  }
+
+  drawKiteGraphics(pts, c1, c2) {
+    const W = 80, H = 80;
+    this.ctx.save();
+    this.ctx.beginPath();
+    if (pts && pts.length >= 3) {
+      this.ctx.moveTo(pts[0][0] - 40, pts[0][1] - 40);
+      for (let i = 1; i < pts.length; i++) {
+        this.ctx.lineTo(pts[i][0] - 40, pts[i][1] - 40);
+      }
+      this.ctx.closePath();
+    } else {
+      this.ctx.moveTo(0, -H * 0.55);
+      this.ctx.lineTo(W * 0.55, 0);
+      this.ctx.lineTo(0, H * 0.55);
+      this.ctx.lineTo(-W * 0.55, 0);
+      this.ctx.closePath();
+    }
+
+    const grad = this.ctx.createLinearGradient(-W * 0.5, 0, W * 0.5, 0);
+    grad.addColorStop(0, c1);
+    grad.addColorStop(0.5, c1);
+    grad.addColorStop(0.51, c2);
+    grad.addColorStop(1, c2);
+    this.ctx.fillStyle = grad;
+    this.ctx.fill();
+
+    this.ctx.strokeStyle = '#ffffff';
+    this.ctx.lineWidth = 2.5;
+    this.ctx.stroke();
+
+    // Thattha & Kamani
+    this.ctx.beginPath();
+    this.ctx.moveTo(0, -H * 0.55);
+    this.ctx.lineTo(0, H * 0.55);
+    this.ctx.strokeStyle = '#d7ccc8';
+    this.ctx.lineWidth = 2.2;
+    this.ctx.stroke();
+
+    this.ctx.beginPath();
+    this.ctx.moveTo(-W * 0.55, 0);
+    this.ctx.quadraticCurveTo(0, -H * 0.28, W * 0.55, 0);
+    this.ctx.strokeStyle = '#bcaaa4';
+    this.ctx.lineWidth = 2.2;
+    this.ctx.stroke();
+
+    this.ctx.restore();
   }
 }
 
-window.gameEngine = new KiteGameEngine();
+window.KiteEngine = KiteEngine;
