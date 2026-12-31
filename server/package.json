@@ -1,0 +1,13 @@
+{
+  "name": "kite-warzone-server",
+  "version": "1.0.0",
+  "description": "Backend API & Admin Panel for Kite Warzone AR",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}
