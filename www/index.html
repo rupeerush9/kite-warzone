@@ -23,7 +23,6 @@
       position: fixed;
     }
 
-    /* Video element kept off-screen so camera hardware runs 60FPS without showing a play button */
     #camera-video {
       position: fixed;
       top: -9999px;
@@ -45,7 +44,6 @@
       background: #110e21;
     }
 
-    /* Screen Overlays */
     .screen-overlay {
       position: fixed;
       top: 0;
@@ -61,7 +59,6 @@
       padding: 16px;
     }
 
-    /* 3D Permanent Vector Logo */
     .logo-badge {
       width: 95px;
       height: 95px;
@@ -115,7 +112,6 @@
     .btn-shop { background: linear-gradient(135deg, #8e2de2, #4a00e0); color: #fff; border-color: #d18aff; }
     .btn-back { background: #c62828; color: #fff; border: 1px solid #ff8a80; border-radius: 8px; padding: 8px 16px; font-weight: bold; cursor: pointer; }
 
-    /* Modals */
     .modal-box {
       background: #171324;
       border: 2px solid #ffaa00;
@@ -162,7 +158,7 @@
       margin: 8px 0;
     }
 
-    /* Shop Container Layout for 100 items */
+    /* Shop Layout for 110 Kites & 100 Reels */
     .shop-container-box {
       width: 92%;
       max-width: 820px;
@@ -187,7 +183,7 @@
       flex: 1;
       overflow-y: auto;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
       gap: 12px;
       padding-right: 6px;
     }
@@ -203,33 +199,47 @@
       align-items: center;
     }
 
-    .card-preview {
-      width: 58px;
-      height: 58px;
-      border-radius: 8px;
+    /* Kite SVG Animation & Wrapper */
+    .kite-svg-wrapper {
+      width: 65px;
+      height: 75px;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 6px;
     }
 
-    .kite-mini-shape {
-      width: 32px;
-      height: 32px;
-      background: #fff;
-      transform: rotate(45deg);
-      box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    .kite-svg-wrapper svg {
+      width: 100%;
+      height: 100%;
+      animation: kiteFloat 3s ease-in-out infinite alternate;
     }
 
-    .manja-spool {
-      background: #222;
-      border-radius: 50%;
+    @keyframes kiteFloat {
+      from { transform: translateY(-3px) rotate(-5deg); }
+      to { transform: translateY(4px) rotate(5deg); }
     }
 
-    .spool-core {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
+    /* User's Reel Styling */
+    .reel-box {
+      width: 55px;
+      padding: 4px;
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .reel-cap {
+      width: 100%;
+      height: 8px;
+      border-radius: 4px;
+    }
+
+    .reel-thread {
+      width: 80%;
+      height: 48px;
+      border-radius: 2px;
     }
 
     .card-title {
@@ -361,7 +371,7 @@
   <video id="camera-video" autoplay playsinline muted></video>
   <canvas id="game-canvas"></canvas>
 
-  <!-- ================= 1. START SCREEN ================= -->
+  <!-- START SCREEN -->
   <div id="start-screen" class="screen-overlay">
     <div class="logo-badge">
       <svg class="svg-kite-logo" viewBox="0 0 100 100">
@@ -379,11 +389,11 @@
     <div class="menu-btn-group">
       <button id="btn-start-singleplayer" class="btn-action btn-battle">⚔️ START BATTLE</button>
       <button id="btn-open-multiplayer" class="btn-action btn-friend">👥 PLAY WITH FRIEND</button>
-      <button id="btn-open-shop" class="btn-action btn-shop">🪁 SHOP (100 KITES & MANJAS)</button>
+      <button id="btn-open-shop" class="btn-action btn-shop">🪁 SHOP (110 KITES & 100 REELS)</button>
     </div>
   </div>
 
-  <!-- ================= 2. MULTIPLAYER ROOM MODAL ================= -->
+  <!-- MULTIPLAYER ROOM MODAL -->
   <div id="multiplayer-modal" class="screen-overlay" style="display: none;">
     <div class="modal-box">
       <div class="modal-head">
@@ -405,7 +415,7 @@
     </div>
   </div>
 
-  <!-- ================= 3. SHOP (100 KITES & 100 MANJAS) ================= -->
+  <!-- SHOP (110 KITES & 100 REELS) -->
   <div id="shop-screen" class="screen-overlay" style="display: none;">
     <div class="shop-container-box">
       <div class="shop-top-bar">
@@ -415,15 +425,15 @@
       </div>
 
       <div style="display: flex; gap: 10px; margin-bottom: 10px;">
-        <button id="tab-kites" class="btn-action" style="background:#ff4500; color:#fff; padding:8px 16px;">100 Kites</button>
-        <button id="tab-manjas" class="btn-action" style="background:#333; color:#fff; padding:8px 16px;">100 Manjas</button>
+        <button id="tab-kites" class="btn-action" style="background:#ff4500; color:#fff; padding:8px 16px;">110 Kites</button>
+        <button id="tab-manjas" class="btn-action" style="background:#333; color:#fff; padding:8px 16px;">100 Dor Reels</button>
       </div>
 
       <div id="shop-items-container" class="shop-items-scroll"></div>
     </div>
   </div>
 
-  <!-- ================= 4. IN-GAME HUD ================= -->
+  <!-- IN-GAME HUD -->
   <div id="game-hud" style="display: none;">
     <div class="hud-bar">
       <button id="btn-in-game-back" class="btn-back">🔙 EXIT</button>
@@ -448,7 +458,6 @@
     </div>
   </div>
 
-  <!-- Screen Switcher Helper -->
   <script>
     function showScreen(id) {
       document.getElementById('start-screen').style.display = 'none';
@@ -506,7 +515,6 @@
     });
   </script>
 
-  <!-- Core Game Scripts -->
   <script src="js/data.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/controls.js"></script>
