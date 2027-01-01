@@ -19,6 +19,9 @@
 
           const card = document.createElement('div');
           card.className = `shop-item-card ${isEquipped ? 'equipped' : ''}`;
+          else if (item.inrPrice > 0) {
+  actionBtnHTML = `<button onclick="window.WARZONE_PAY.buyItemDirect('${activeTab === 'kites' ? 'kite':'reel'}', ${item.id}, ${item.inrPrice}, '${item.name}')">⚡ UNLOCK ₹${item.inrPrice}</button>`;
+}
 
           // Mathematical SVG Render
           let pointsStr = '';
