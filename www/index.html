@@ -22,7 +22,6 @@
       font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
       color: #fff;
     }
-
     #game-canvas {
       position: absolute;
       top: 0;
@@ -32,7 +31,6 @@
       z-index: 1;
       display: block;
     }
-
     /* Screen Overlay System */
     .screen {
       position: absolute;
@@ -46,7 +44,6 @@
     .screen.active {
       display: flex;
     }
-
     /* LIVE ANNOUNCEMENT MARQUEE */
     #live-announcement-bar {
       position: absolute;
@@ -73,7 +70,6 @@
       0% { transform: translateX(0%); }
       100% { transform: translateX(-100%); }
     }
-
     /* MAINTENANCE LOCK OVERLAY */
     #maintenance-overlay {
       position: fixed;
@@ -95,7 +91,6 @@
       max-width: 480px;
       box-shadow: 0 10px 30px rgba(255, 23, 68, 0.3);
     }
-
     /* START SCREEN */
     #screen-start {
       flex-direction: column;
@@ -134,12 +129,15 @@
     }
     .menu-btn-group {
       display: flex;
-      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
       margin-top: 10px;
+      max-width: 650px;
     }
     .menu-btn {
-      padding: 14px 28px;
-      font-size: 1.1rem;
+      padding: 13px 26px;
+      font-size: 1rem;
       font-weight: bold;
       border: none;
       border-radius: 50px;
@@ -169,7 +167,11 @@
       color: #2a1000;
       border: 2px solid #fff;
     }
-
+    .btn-legal {
+      background: linear-gradient(135deg, #475569, #1e293b);
+      border: 2px solid #94a3b8;
+      color: #e2e8f0;
+    }
     /* IN-GAME HUD */
     #hud-container {
       position: absolute;
@@ -195,7 +197,6 @@
       gap: 10px;
       align-items: center;
     }
-
     /* TELEMETRY */
     .telemetry-cluster {
       display: flex;
@@ -251,7 +252,6 @@
       transition: transform 0.2s ease-out;
       font-weight: 900;
     }
-
     .hud-btn {
       background: rgba(0, 0, 0, 0.75);
       border: 1.5px solid #ffd700;
@@ -278,7 +278,6 @@
       font-weight: bold;
       font-size: 0.95rem;
     }
-
     /* TOUCH CONTROLS */
     #touch-controls {
       position: absolute;
@@ -323,7 +322,6 @@
       transform: translate(0, 0);
       pointer-events: none;
     }
-
     .action-buttons {
       display: flex;
       gap: 18px;
@@ -361,7 +359,6 @@
       font-size: 0.62rem;
       opacity: 0.88;
     }
-
     /* CUT BANNER POPUP */
     #cut-banner {
       position: absolute;
@@ -386,7 +383,6 @@
       transform: translate(-50%, -50%) scale(1);
       opacity: 1;
     }
-
     /* MODALS */
     .modal-backdrop {
       background: rgba(10, 8, 20, 0.94);
@@ -417,7 +413,6 @@
       cursor: pointer;
       touch-action: manipulation;
     }
-
     /* SHOP */
     .shop-tabs {
       display: flex;
@@ -495,7 +490,13 @@
       background: #00e676;
       color: #003314;
     }
-
+    .btn-upi-unlock {
+      background: linear-gradient(135deg, #f59e0b, #ea580c) !important;
+      color: #fff !important;
+      font-weight: 900 !important;
+      border: 1px solid #fde047 !important;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.4) !important;
+    }
     /* MULTIPLAYER */
     .multi-box {
       background: rgba(255, 255, 255, 0.08);
@@ -519,7 +520,41 @@
       border-radius: 12px;
       border: 1px dashed #00e5ff;
     }
-
+    /* LEGAL / TERMS & DISCLAIMER BOX */
+    .legal-container {
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid #ef4444;
+      border-radius: 16px;
+      padding: 20px;
+      max-width: 600px;
+      width: 100%;
+      margin: auto;
+      overflow-y: auto;
+      max-height: 75vh;
+      text-align: left;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: #cbd5e1;
+    }
+    .legal-warning-alert {
+      background: rgba(239, 68, 68, 0.18);
+      border: 1.5px solid #ef4444;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+      color: #fecaca;
+    }
+    .legal-warning-alert h3 {
+      color: #f87171;
+      font-size: 1.05rem;
+      margin-bottom: 6px;
+    }
+    .legal-container h4 {
+      color: #38bdf8;
+      font-size: 0.98rem;
+      margin-top: 14px;
+      margin-bottom: 4px;
+    }
     #camera-video {
       position: fixed;
       top: -9999px;
@@ -532,12 +567,10 @@
   </style>
 </head>
 <body>
-
   <!-- LIVE MARQUEE -->
   <div id="live-announcement-bar">
     <div class="marquee-inner" id="announcement-ticker-text">🪁 Welcome to Kite Warzone! Kai Po Che!</div>
   </div>
-
   <!-- MAINTENANCE OVERLAY -->
   <div id="maintenance-overlay">
     <div class="maint-box">
@@ -545,7 +578,6 @@
       <p id="maintenance-msg" style="color:#cbd5e1; line-height:1.5;">Kite Warzone is currently undergoing scheduled server upgrades. Please check back shortly!</p>
     </div>
   </div>
-
   <video id="camera-video" playsinline muted autoplay></video>
   <canvas id="game-canvas"></canvas>
 
@@ -570,8 +602,9 @@
     </div>
     <div class="menu-btn-group">
       <button id="btn-start-battle" class="menu-btn btn-battle" onclick="window.GameActions.startGame()">⚔️ QUICK BATTLE</button>
-      <button id="btn-open-multi" class="menu-btn btn-multi">🌐 MULTIPLAYER</button>
+      <button id="btn-open-multi" class="menu-btn btn-multi" onclick="window.GameActions.openMultiplayer()">🌐 MULTIPLAYER</button>
       <button id="btn-open-shop" class="menu-btn btn-shop" onclick="window.GameActions.openShop()">🛍️ PATANG SHOP</button>
+      <button id="btn-open-legal" class="menu-btn btn-legal" onclick="window.GameActions.openLegal()">📜 TERMS & DISCLAIMER</button>
     </div>
   </div>
 
@@ -582,7 +615,6 @@
         <button id="btn-exit-game" class="hud-btn" onclick="window.GameActions.exitGame()">◀ EXIT</button>
         <button id="btn-toggle-sky" class="hud-btn" onclick="window.GameActions.toggleAR()">📸 AR SKY: ON</button>
       </div>
-
       <div class="telemetry-cluster">
         <div class="tele-stat">
           <span class="tele-stat-label">🧵 DOOR</span>
@@ -601,12 +633,10 @@
           </span>
         </div>
       </div>
-
       <div class="hud-right">
         <div class="coin-badge">💰 <span id="hud-coins">2500</span></div>
       </div>
     </div>
-
     <!-- TOUCH CONTROLS -->
     <div id="touch-controls">
       <div id="joystick-zone">
@@ -614,7 +644,6 @@
           <div id="joystick-knob"></div>
         </div>
       </div>
-
       <div class="action-buttons">
         <button id="btn-dheel" class="action-btn">
           <span>DHEEL</span>
@@ -626,7 +655,6 @@
         </button>
       </div>
     </div>
-
     <div id="cut-banner">KAI PO CHE!</div>
   </div>
 
@@ -664,6 +692,49 @@
     </div>
   </div>
 
+  <!-- TERMS, PRIVACY & DISCLAIMER MODAL -->
+  <div id="screen-legal" class="screen modal-backdrop">
+    <div class="modal-header">
+      <div class="modal-title">📜 TERMS & DISCLAIMER (शर्तें)</div>
+      <button class="btn-back" onclick="window.GameActions.closeLegal()">◀ BACK</button>
+    </div>
+    <div class="legal-container">
+      <div class="legal-warning-alert">
+        <h3>⚠️ साफ चेतावनी (PAYMENT DISCLAIMER)</h3>
+        <p>
+          गेम में किसी भी प्रीमियम पतंग (Kite) या मांझे (Dor Reel) को अनलॉक करने के लिए पैसे डालना 
+          <strong>100% आपकी अपनी मर्जी और निजी जिम्मेदारी है।</strong>
+        </p>
+        <p style="margin-top: 6px;">
+          👉 <strong>डालना हो तो ही अपनी रिस्क पर डालें, वरना बिल्कुल न डालें।</strong><br>
+          👉 गेम में कॉइन्स (Coins) जीतकर 30 पतंगें और 20 मांझे बिल्कुल <strong>FREE</strong> में भी खेले जा सकते हैं।
+        </p>
+      </div>
+
+      <h4>1. नो रिफंड पॉलिसी (No Refund Policy)</h4>
+      <p>
+        एक बार UPI (PhonePe, GPay, Paytm) से पैसे कटने के बाद किसी भी हालत में पैसे वापस (Refund) नहीं होंगे। 
+        यह एक डिजिटल वर्चुअल गेम आइटम है जो तुरंत अनलॉक हो जाता है।
+      </p>
+
+      <h4>2. प्राइवेसी पॉलिसी (Privacy Policy)</h4>
+      <p>
+        हम आपका कोई भी पासवर्ड, बैंक डिटेल्स या व्यक्तिगत डाटा स्टोर नहीं करते। 
+        सभी पेमेंट्स सीधे Razorpay के सुरक्षित बैंक गेटवे के माध्यम से प्रोसेस होते हैं। 
+        कैमरा परमिशन का उपयोग सिर्फ AR बैकग्राउंड स्काई दिखाने के लिए होता है, कोई भी वीडियो रिकॉर्ड या सेव नहीं होती।
+      </p>
+
+      <h4>3. मनोरंजन उद्देश्य (Entertainment Only)</h4>
+      <p>
+        यह गेम केवल मनोरंजन के लिए पतंगबाज़ी का वर्चुअल 3D सिम्युलेटर है। इसमें किसी भी प्रकार का जुआ, सट्टा या रियल मनी कैशआउट (Gambling) शामिल नहीं है।
+      </p>
+
+      <button class="menu-btn btn-battle" style="width:100%; justify-content:center; margin-top:18px;" onclick="window.GameActions.closeLegal()">
+        I UNDERSTAND & AGREE (मुझे समझ आ गया)
+      </button>
+    </div>
+  </div>
+
   <!-- Core Scripts In Safe Order -->
   <script src="js/data.js"></script>
   <script src="js/sound.js"></script>
@@ -674,11 +745,11 @@
   <!-- Supabase JS SDK for friend-room multiplayer -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/multiplayer.js"></script>
+  <script src="js/payment.js"></script>
 
   <!-- Master UI Controller -->
   <script>
     let globalGame = null;
-
     window.GameActions = {
       initEngine: function() {
         if (!globalGame && window.KiteEngine) {
@@ -692,8 +763,8 @@
         document.getElementById('screen-start').classList.remove('active');
         document.getElementById('screen-shop').classList.remove('active');
         document.getElementById('screen-multi').classList.remove('active');
+        document.getElementById('screen-legal').classList.remove('active');
         document.getElementById('hud-container').style.display = 'block';
-
         if (globalGame) globalGame.start();
         if (window.AudioEngine) {
           try { window.AudioEngine.init(); } catch (e) {}
@@ -707,6 +778,7 @@
       },
       openShop: function() {
         document.getElementById('screen-start').classList.remove('active');
+        document.getElementById('screen-legal').classList.remove('active');
         document.getElementById('screen-shop').classList.add('active');
         if (window.ShopUI) window.ShopUI.render('kites');
       },
@@ -716,10 +788,19 @@
       },
       openMultiplayer: function() {
         document.getElementById('screen-start').classList.remove('active');
+        document.getElementById('screen-legal').classList.remove('active');
         document.getElementById('screen-multi').classList.add('active');
       },
       closeMultiplayer: function() {
         document.getElementById('screen-multi').classList.remove('active');
+        document.getElementById('screen-start').classList.add('active');
+      },
+      openLegal: function() {
+        document.getElementById('screen-start').classList.remove('active');
+        document.getElementById('screen-legal').classList.add('active');
+      },
+      closeLegal: function() {
+        document.getElementById('screen-legal').classList.remove('active');
         document.getElementById('screen-start').classList.add('active');
       },
       getEngine: function() { return globalGame; },
@@ -744,7 +825,6 @@
         alert('Room code copied: ' + code);
       }
     };
-
     // Auto camera start
     (async function startCamera() {
       const video = document.getElementById('camera-video');
@@ -760,12 +840,10 @@
         console.warn('Camera fallback to sunset sky');
       }
     })();
-
     // Preload
     window.addEventListener('load', () => {
       window.GameActions.initEngine();
     });
   </script>
-  <script src="js/payment.js"></script>
 </body>
 </html>
