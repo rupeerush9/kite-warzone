@@ -1,7 +1,14 @@
 /* Kite Warzone - Shop Renderer */
 (function() {
   class ShopInterface {
+    constructor() {
+      this.currentTab = 'kites';
+    }
+
     render(tabType) {
+      if (tabType) this.currentTab = tabType;
+      else tabType = this.currentTab;
+
       const container = document.getElementById('shop-items-container');
       const tabKites = document.getElementById('tab-kites');
       const tabReels = document.getElementById('tab-reels');
@@ -10,22 +17,32 @@
       container.innerHTML = '';
 
       if (tabType === 'kites') {
-        tabKites.classList.add('active');
-        tabReels.classList.remove('active');
+        if (tabKites) tabKites.classList.add('active');
+        if (tabReels) tabReels.classList.remove('active');
 
         window.GameData.kites.forEach(k => {
           const isOwned = window.GameData.ownedKites.includes(k.id);
           const isEquipped = window.GameData.equippedKite === k.id;
-
           const card = document.createElement('div');
           card.className = `shop-item-card ${isEquipped ? 'equipped' : ''}`;
-          else if (item.inrPrice > 0) {
-  actionBtnHTML = `<button onclick="window.WARZONE_PAY.buyItemDirect('${activeTab === 'kites' ? 'kite':'reel'}', ${item.id}, ${item.inrPrice}, '${item.name}')">⚡ UNLOCK ₹${item.inrPrice}</button>`;
-}
+
+          // Button Decision: EQUIPPED vs EQUIP vs REAL MONEY (₹3-₹20) vs COINS
+          let btnHTML = '';
+          if (isEquipped) {
+            btnHTML = `<button class="shop-item-btn btn-equipped" disabled>EQUIPPED</button>`;
+          } else if (isOwned) {
+            btnHTML = `<button class="shop-item-btn btn-equip" onclick="window.ShopUI.handleAction('kites', ${k.id}, 0)">EQUIP</button>`;
+          } else if (k.inrPrice && k.inrPrice > 0) {
+            btnHTML = `<button class="shop-item-btn btn-upi-unlock" onclick="window.WARZONE_PAY.buyItemDirect('kite', ${k.id}, ${k.inrPrice}, '${k.name}')">⚡ UNLOCK ₹${k.inrPrice}</button>`;
+          } else {
+            btnHTML = `<button class="shop-item-btn btn-buy" onclick="window.ShopUI.handleAction('kites', ${k.id}, ${k.price})">💰 ${k.price}</button>`;
+          }
 
           // Mathematical SVG Render
           let pointsStr = '';
-          k.svgPoints.forEach(p => { pointsStr += `${p[0]},${p[1]} `; });
+          if (k.svgPoints && k.svgPoints.length > 0) {
+            k.svgPoints.forEach(p => { pointsStr += `${p[0]},${p[1]} `; });
+          }
 
           card.innerHTML = `
             <div class="shop-item-preview">
@@ -35,22 +52,31 @@
               </svg>
             </div>
             <div class="shop-item-name">${k.name}</div>
-            <button class="shop-item-btn ${isOwned ? 'btn-equip' : 'btn-buy'}" onclick="window.ShopUI.handleAction('kites', ${k.id}, ${k.price})">
-              ${isEquipped ? 'EQUIPPED' : (isOwned ? 'EQUIP' : `💰 ${k.price}`)}
-            </button>
+            ${btnHTML}
           `;
           container.appendChild(card);
         });
       } else {
-        tabKites.classList.remove('active');
-        tabReels.classList.add('active');
+        if (tabKites) tabKites.classList.remove('active');
+        if (tabReels) tabReels.classList.add('active');
 
         window.GameData.reels.forEach(r => {
           const isOwned = window.GameData.ownedReels.includes(r.id);
           const isEquipped = window.GameData.equippedReel === r.id;
-
           const card = document.createElement('div');
           card.className = `shop-item-card ${isEquipped ? 'equipped' : ''}`;
+
+          // Button Decision: EQUIPPED vs EQUIP vs REAL MONEY (₹3-₹20) vs COINS
+          let btnHTML = '';
+          if (isEquipped) {
+            btnHTML = `<button class="shop-item-btn btn-equipped" disabled>EQUIPPED</button>`;
+          } else if (isOwned) {
+            btnHTML = `<button class="shop-item-btn btn-equip" onclick="window.ShopUI.handleAction('reels', ${r.id}, 0)">EQUIP</button>`;
+          } else if (r.inrPrice && r.inrPrice > 0) {
+            btnHTML = `<button class="shop-item-btn btn-upi-unlock" onclick="window.WARZONE_PAY.buyItemDirect('reel', ${r.id}, ${r.inrPrice}, '${r.name}')">⚡ UNLOCK ₹${r.inrPrice}</button>`;
+          } else {
+            btnHTML = `<button class="shop-item-btn btn-buy" onclick="window.ShopUI.handleAction('reels', ${r.id}, ${r.price})">💰 ${r.price}</button>`;
+          }
 
           card.innerHTML = `
             <div class="shop-item-preview">
@@ -59,9 +85,7 @@
               </div>
             </div>
             <div class="shop-item-name">${r.name}</div>
-            <button class="shop-item-btn ${isOwned ? 'btn-equip' : 'btn-buy'}" onclick="window.ShopUI.handleAction('reels', ${r.id}, ${r.price})">
-              ${isEquipped ? 'EQUIPPED' : (isOwned ? 'EQUIP' : `💰 ${r.price}`)}
-            </button>
+            ${btnHTML}
           `;
           container.appendChild(card);
         });
@@ -108,4 +132,6 @@
   }
 
   window.ShopUI = new ShopInterface();
+  // Payment engine ke sath compatible banane ke liye:
+  window.WARZONE_SHOP = window.ShopUI;
 })();
